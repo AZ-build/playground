@@ -4,16 +4,17 @@ Adrian's game playground: one landing page for every game, plus a home for new g
 
 **Live:** https://az-build.github.io/playground/
 
-## The landing page: Loading Bay 01
-A bay robot projects every game as a spinning hologram. Pick one and the robot types the order;
-a cardboard crate rolls in on the conveyor with the game's shipping label on the front. Hit **PLAY**.
+## The landing page: Fabrication Lab
+Top half: a 3D lab. Pick a game and the FAB-01 fabricator shakes, steams and spits that game out onto the conveyor
+as its own object (a planet for ORBit, an egg for Save the Dodo, a hover-speeder, an alien in a jar, an energy blade...).
+Bottom half: every game on one scrollable menu, with filters, search and a big PLAY button.
 
-Fast paths: arrow keys, number keys `1`–`9`, `/` for a searchable list of every game, `R` (or tap the robot) for a random pick.
-Links like `playground/#speeder` open the bay with that crate already docked.
+Fast paths: tap a card, tap it again to play. Arrow keys, `/` to search, `R` (or the dice) for a random pick.
+Links like `playground/#speeder` open with that game already selected.
 
 ## Files
 ```
-index.html          the loading bay (all the art is code, no image files)
+index.html          the fabrication lab (all the art is code, no image files)
 games.js            the list of games: edit this to add, reorder or hide one
 games/<id>/         games that live here (Puck Puck, Arcblade, and future experiments)
 ```
