@@ -15,8 +15,9 @@
      controls  how to play, one line
      url       where PLAY goes
      shelf     "arcade", "kids" or "lab" (lab = fresh experiments)
-     icon      hologram drawing: orbit, dodo, speeder, zunex, bounce,
-               puck, blade, letters, unicorn, book, speech, spark
+     icon      hologram drawing: orbit, dodo, speeder, zunex, bouncer,
+               smashball, ascent, summit, puck, blade, letters,
+               unicorn, book, speech, spark
      color     accent color (hex)
      home      where the code lives (shown small on the crate)
      extras    optional list of {title, url} shown as small buttons
@@ -78,19 +79,44 @@ window.PLAYGROUND_GAMES = [
     shelf: "lab", icon: "puck", color: "#ff3fb4", home: "lives here in playground"
   },
   {
-    id: "bounce-lab",
-    title: "Bounce Lab",
-    tagline: "A neon arcade of one-finger ball games",
-    desc: "Four physics ball games under one roof, each with its own version history. Jump straight into one, or open the lab.",
-    controls: "One finger. Each game teaches you in seconds",
-    url: "https://az-build.github.io/bounce-lab/",
-    shelf: "arcade", icon: "bounce", color: "#5ef2ff", home: "bounce-lab repo",
-    extras: [
-      { title: "Bouncer", url: "https://az-build.github.io/bounce-lab/games/bouncer/" },
-      { title: "Smashball", url: "https://az-build.github.io/bounce-lab/games/smashball/" },
-      { title: "Ascent", url: "https://az-build.github.io/bounce-lab/games/ascent/" },
-      { title: "Summit", url: "https://az-build.github.io/bounce-lab/games/summit/" }
-    ]
+    id: "bouncer",
+    title: "Bouncer",
+    tagline: "Side-scroller between two platforms",
+    desc: "Steer two thumb-locked platforms and keep a chrome orb bouncing through blades, gold and gravity flips. Every sector changes the rules. Part of Bounce Lab.",
+    controls: "Drag up and down to move the platforms",
+    url: "https://az-build.github.io/bounce-lab/games/bouncer/",
+    shelf: "arcade", icon: "bouncer", color: "#5ef2ff", home: "bounce-lab repo",
+    extras: [{ title: "Bounce Lab lobby", url: "https://az-build.github.io/bounce-lab/" }]
+  },
+  {
+    id: "smashball",
+    title: "Smashball",
+    tagline: "1v1 arena striker",
+    desc: "Run your striker at a heavy ball, smash it past the bot and guard your own goal. 2-minute matches. Part of Bounce Lab.",
+    controls: "Drag to run (up = toward the ball), tap to jump + smash",
+    url: "https://az-build.github.io/bounce-lab/games/smashball/",
+    shelf: "arcade", icon: "smashball", color: "#ff9a3c", home: "bounce-lab repo",
+    extras: [{ title: "Bounce Lab lobby", url: "https://az-build.github.io/bounce-lab/" }]
+  },
+  {
+    id: "ascent",
+    title: "Ascent",
+    tagline: "Vertical neon climber",
+    desc: "Move a curved pad to bounce orbs up through falling obstacles. Grab power-ups, juggle multi-orb, and bank a clutch save for when your last orb slips. Part of Bounce Lab.",
+    controls: "Drag anywhere to move the pad",
+    url: "https://az-build.github.io/bounce-lab/games/ascent/",
+    shelf: "arcade", icon: "ascent", color: "#ff4fd8", home: "bounce-lab repo",
+    extras: [{ title: "Bounce Lab lobby", url: "https://az-build.github.io/bounce-lab/" }]
+  },
+  {
+    id: "summit",
+    title: "Summit",
+    tagline: "Punch one boulder to the summit",
+    desc: "Sisyphus has one boulder and a chain of mountains. Punch it up to the temple on each summit at sunrise, dodge Zeus's lightning, and pay Charon if you lose it. Part of Bounce Lab.",
+    controls: "Hold to wind up, slide to steer, let go to punch",
+    url: "https://az-build.github.io/bounce-lab/games/summit/",
+    shelf: "arcade", icon: "summit", color: "#ff5226", home: "bounce-lab repo",
+    extras: [{ title: "Bounce Lab lobby", url: "https://az-build.github.io/bounce-lab/" }]
   },
   {
     id: "letter-pop",

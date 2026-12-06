@@ -14,7 +14,9 @@ Links like `playground/#speeder` open with that game already selected.
 
 ## Files
 ```
-index.html          the fabrication lab (all the art is code, no image files)
+index.html          the page and game menu
+lab.js              the 3D forge scene and one game piece per game
+assets/             real 3D models exported from the games
 games.js            the list of games: edit this to add, reorder or hide one
 games/<id>/         games that live here (Puck Puck, Arcblade, and future experiments)
 ```

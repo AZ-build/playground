@@ -5,7 +5,9 @@
 - New game experiments go in `games/<id>/index.html` as self-contained single-file HTML (CDN imports are fine), with `shelf: "lab"`.
 - Only games go here. Adrian's non-game projects (finance tracker, time tracker, Bag Bot, Populi, shopping list, etc.) stay out.
 - Art must be original. The hub is the "Fabrication Lab": a three.js scene (top) where the FAB-01 machine spits each game out onto a conveyor as its own 3D object, and a scrollable card menu (bottom) with PLAY. Look matches Bounce Lab: void black, brushed steel, real neon glow; fonts Chakra Petch + Tilt Neon.
-- Each game's 3D object is a builder in `index.html` keyed by its `icon` in games.js. A new game can reuse an icon, use `spark`, or get its own builder.
+- The 3D scene (FORGE-01: a sci-fi forge that prints each game through a portal onto a mag-rail track) lives in `lab.js`. Each game's piece is a builder there keyed by its `icon` in games.js, made to look like a real piece of that game. A new game can reuse an icon, use `spark`, or get its own builder (also add an `ICONS` svg in index.html).
+- `assets/*.json` are real models exported from the games (dodo + T-rex from Save the Dodo, crawler from Zunex Waves) via three.js `toJSON` (call `updateMatrixWorld(true)` before exporting or every part lands at the origin).
+- Keep it crisp: composer uses an MSAA render target, light bloom, pixel ratio up to 3 on phones.
 - The menu must keep working if the 3D scene fails to load.
 - Adrian isn't a coder: anything he has to do himself needs plain click-by-click steps.
 - Back button: every game link from the hub gets `?from=playground`. Games include `<script src="https://az-build.github.io/playground/back.js" defer></script>` before `</body>`, which shows a small draggable "back to Playground" button only for players who came from the hub. Add that line to every new game (and bump the game's service-worker cache name if it has one).
