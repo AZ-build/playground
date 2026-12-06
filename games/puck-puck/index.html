@@ -45,6 +45,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .btn:active{transform:scale(.98)}
 .seg{display:flex;gap:6px;background:var(--panel);border:1px solid #222631;border-radius:14px;padding:4px;margin-top:6px}
 .seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--soft);font:600 14px "Chakra Petch";cursor:pointer}
+.step b{flex:1.4;display:grid;place-items:center;font:600 16px 'Chakra Petch';color:#fff}.step button{font-size:22px}
 .seg button.on{background:#232837;color:#fff;box-shadow:inset 0 0 0 1px var(--cy)}
 .lbl{display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:var(--soft);font-size:14px;text-align:left}
 .how{text-align:left;color:var(--soft);padding-left:20px;margin:0 0 6px}
@@ -106,7 +107,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <div class="lbl">Sound</div><div class="seg" data-set="sound"><button data-v="1">On</button><button data-v="0">Off</button></div>
   <div class="lbl">Vibration (Android)</div><div class="seg" data-set="vibe"><button data-v="1">On</button><button data-v="0">Off</button></div>
   <div class="lbl">Skater sits</div><div class="seg" data-set="grip"><button data-v="1">Above thumb</button><button data-v="0">Under thumb</button></div>
-  <div class="lbl">Thumb sensitivity</div><div class="seg" data-set="gain"><button data-v="1">100%</button><button data-v="1.3">130%</button><button data-v="1.6">160%</button><button data-v="2">200%</button></div>
+  <div class="lbl">Thumb sensitivity</div><div class="seg step"><button data-sens="-1" aria-label="Less sensitive">−</button><b id="sensVal">120%</b><button data-sens="1" aria-label="More sensitive">+</button></div>
   <div class="lbl">Skater speed</div><div class="seg" data-set="snap"><button data-v="0">Smooth</button><button data-v="1">Snappy</button></div>
   <button class="btn go" data-act="back">Done</button>
 </div></div>
@@ -161,7 +162,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-const SET = Object.assign({ diff: 1, len: 180, sound: 1, vibe: 1, snap: 1, size: 2, pace: 0.78, grip: 1, ctrl: 1, duo: 0, gain: 1.6 }, store.get('puckpuck-settings', {}));
+const SET = Object.assign({ diff: 1, len: 180, sound: 1, vibe: 1, snap: 1, size: 2, pace: 0.78, grip: 1, ctrl: 1, duo: 0, sens: 120 }, store.get('puckpuck-settings', {}));
 applyRink(SET.size);
 const buzz = p => { if (!SET.vibe || mode !== 'play') return; try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 
@@ -915,11 +916,15 @@ function toMenu() { mode = 'title'; showOv('titleOv'); bestLine(); demoReset(); 
 function bestLine() { const b = S.best; $('bestLine').textContent = b ? `Best win: ${b.a} to ${b.b} on ${['Chill', 'Normal', 'Tough'][b.diff]}` : 'Tip: put your thumb just below your skater and steer.'; }
 function menuRows() { $('titleOv').classList.toggle('duo', !!SET.duo); $('diffRow').style.display = SET.duo ? 'none' : ''; $('ctrlRow').style.display = SET.size === 1 ? 'none' : ''; }
 function syncSegs() {
+  $('sensVal').textContent = (SET.sens || 120) + '%';
   for (const seg of document.querySelectorAll('.seg')) for (const b of seg.children) b.classList.toggle('on', String(SET[seg.dataset.set]) === b.dataset.v);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   audio();
+  if (b.dataset.sens) {
+    SET.sens = clamp((SET.sens || 120) + 10 * +b.dataset.sens, 50, 250); store.set('puckpuck-settings', SET); syncSegs(); sfx.tick(); return;
+  }
   const seg = b.closest('.seg');
   if (seg) { SET[seg.dataset.set] = +b.dataset.v; if (seg.dataset.set === 'duo' && SET.duo) SET.size = 1;   // friend mode starts as 1 v 1
     store.set('puckpuck-settings', SET); syncSegs(); setVol(); sfx.tick(); if (['size', 'ctrl', 'duo'].includes(seg.dataset.set) && mode === 'title') { setupTeams(); resize(); demoReset(); } menuRows(); return; }
@@ -969,7 +974,7 @@ cv.addEventListener('pointermove', e => {
   t.X = e.clientX; t.Y = e.clientY;
   const pl = humans.find(h => h.held === e.pointerId); if (!pl) return;
   const w = toWorld(e.clientX, e.clientY);
-  const g = SET.gain || 1.6;
+  const g = (SET.sens || 120) / 100;
   const rx = pl.anc.x + (w.x - pl.t0.x) * g, ry = pl.anc.y + (w.y - pl.t0.y) * g;
   const cx = clamp(rx, -HW + R, HW - R), cy = clamp(ry, -HL + R, HL - R);
   pl.anc.x += cx - rx; pl.anc.y += cy - ry;   // pushing into the boards doesn't build up slack
@@ -984,7 +989,7 @@ document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefa
 function demoReset() { S.score = [0, 0]; S.ot = false; S.clock = SET.len; updHud(true); placeForFaceoff(); S.phase = 'live'; S.t = 0; }
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const dt = clamp((now - last) / 1000, 0, .05); last = now;
   if (mode === 'play') update(dt);
   else if (mode === 'title') demoTick(dt);
   render(now);
