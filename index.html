@@ -213,6 +213,7 @@ const sfx = {
   whir: () => { tone(70, .9, "sawtooth", .03, 140); tone(220, .5, "sine", .02, 520, .3); },
   clunk: () => { tone(85, .2, "triangle", .14, 45); tone(1800, .04, "square", .01); },
   ding: () => { tone(988, .25, "sine", .04); tone(1480, .35, "sine", .03, 0, .08); },
+  boop: () => { const f = 380 + Math.random() * 260; tone(f, .16, "sine", .06, f * 2.2); tone(f * 3, .05, "triangle", .015, 0, .02); },
   play: () => { tone(440, .12, "square", .03, 880); tone(880, .25, "square", .03, 1760, .1); }
 };
 function drawMute() {
@@ -322,7 +323,7 @@ addEventListener("pg:ready", () => setTimeout(boot, 350)); setTimeout(boot, 4000
 <script type="module">
 /* ===================== THE FORGE (three.js, see lab.js) ===================== */
 const stage = document.getElementById("stage");
-try { const { run } = await import("./lab.js?v=3"); await run(stage, window.PG); }
+try { const { run } = await import("./lab.js?v=4"); await run(stage, window.PG); }
 catch (err) { console.warn("3D lab offline:", err); stage.classList.add("nogl"); dispatchEvent(new Event("pg:ready")); }
 </script>
 </body>

@@ -513,7 +513,7 @@ export async function run(stage, PG) {
     holder.position.set(PORTAL_X - .2, DECK_Y + HOVER, 0); obj.scale.setScalar(.001);
     const lab = labelSprite(g.title, g.color); lab.position.y = 1.62; lab.scale.multiplyScalar(1 / S); holder.add(lab); holder.scale.setScalar(S);
     scene.add(holder);
-    items.push({ holder, obj, lab, hov, g, state: "emerge", t: 0, color: new T.Color(g.color), base: -.35 + (Math.random() - .5) * .2 });
+    items.push({ holder, obj, lab, hov, g, state: "emerge", t: 0, color: new T.Color(g.color), base: -.35 + (Math.random() - .5) * .2, spin: 0, vel: 0, poke: -1 });
     flash = 1; emit(24, PORTAL_X - .1, DECK_Y + .95, 0, PR * .9, new T.Color(g.color), 2.2);
   }
   addEventListener("pg:select", e => produce(e.detail.g));
@@ -549,6 +549,39 @@ export async function run(stage, PG) {
     camera.lookAt(target); camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(stage); resize();
+
+  /* ---------- play with the piece: tap to poke, drag to spin ---------- */
+  const el = renderer.domElement, ray = new T.Raycaster(), ndc = new T.Vector2(), box = new T.Box3();
+  el.style.touchAction = "none";
+  let drag = null, hintGone = false;
+  try { hintGone = localStorage.getItem("pg-poked") === "1"; } catch (e) {}
+  const hint = hintGone ? null : add(scene, textSprite("TAP  ·  SPIN", { size: 64, color: "#cfe9f2", stroke: null, w: 512, h: 96, sc: .21, font: "'Chakra Petch', sans-serif" }));
+  if (hint) hint.material.opacity = 0;
+  function pieceAt(e) {
+    const it = items.find(x => x.state === "show"); if (!it) return null;
+    const r = el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera); box.setFromObject(it.obj).expandByScalar(.2);
+    return ray.ray.intersectsBox(box) ? it : null;
+  }
+  function poke(it) {
+    it.poke = 0; it.vel += (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 3);
+    const p = it.holder.position; emit(16, p.x + .2, p.y + .5, 0, .45, it.color, -1.4);
+    flashPad = 1; PG.sfx.boop && PG.sfx.boop();
+    if (!hintGone) { hintGone = true; try { localStorage.setItem("pg-poked", "1"); } catch (e) {} }
+  }
+  el.addEventListener("pointerdown", e => { const it = pieceAt(e); if (!it) return;
+    drag = { it, x: e.clientX, pts: [[e.clientX, performance.now()]], k: 0, s0: it.spin, moved: false }; it.vel = 0; el.setPointerCapture(e.pointerId); });
+  el.addEventListener("pointermove", e => {
+    if (!drag) { el.style.cursor = pieceAt(e) ? "grab" : ""; return; }
+    const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true;
+    const k = 6 / el.clientWidth * (narrow ? 1.6 : 2.6), now = performance.now();
+    drag.it.spin = drag.s0 + dx * k; drag.k = k;
+    drag.pts.push([e.clientX, now]); while (drag.pts.length > 2 && now - drag.pts[0][1] > 120) drag.pts.shift(); el.style.cursor = "grabbing"; });
+  const up = () => { if (!drag) return; const { it, moved } = drag, drag_k = drag.k; el.style.cursor = "";
+    const a = drag.pts[0], b = drag.pts[drag.pts.length - 1]; drag = null;
+    if (!moved) poke(it); else { it.vel = Math.max(-25, Math.min(25, (b[0] - a[0]) * drag_k / Math.max(.016, (b[1] - a[1]) / 1000))); if (!hintGone) { hintGone = true; try { localStorage.setItem("pg-poked", "1"); } catch (e) {} } } };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  let flashPad = 0;
 
   /* ---------- loop ---------- */
   const clock = new T.Clock(); let time = 0;
@@ -593,11 +626,21 @@ export async function run(stage, PG) {
         const d = reduce ? 1 : ease(Math.max(0, it.t - .15) / 1.4), sx = PORTAL_X - .2;
         h.position.x = sx + (STOP_X - sx) * d; h.position.y = DECK_Y + HOVER + bob; moving = 1;
         it.obj.rotation.y = it.base + (1 - d) * 1.2;
-        if (d >= 1) { it.state = "show"; it.t = 0; PG.sfx.ding(); drawScreen(it.g.title, 1, it.g.color, "DELIVERED"); }
+        if (d >= 1) { it.state = "show"; it.t = 0; it.obj.scale.setScalar(1); PG.sfx.ding(); drawScreen(it.g.title, 1, it.g.color, "DELIVERED"); }
       } else if (it.state === "show") {
-        show = it; h.position.y = DECK_Y + HOVER + .08 * Math.min(1, it.t * 2) + bob;
-        it.obj.rotation.y = it.base + Math.sin(it.t * .5) * .5;
+        show = it;
+        // toy physics: spin momentum from drags/pokes, a hop + squash on each poke
+        if (!(drag && drag.it === it)) { it.spin += it.vel * dt; it.vel *= Math.pow(.25, dt); it.spin *= Math.abs(it.vel) < .3 ? Math.pow(.6, dt) : 1; }
+        let hop = 0, sq = 1;
+        if (it.poke >= 0) { it.poke += dt; const p = it.poke;
+          if (p < .5) hop = Math.sin(p / .5 * Math.PI) * .38;
+          sq = p < .08 ? 1 - p / .08 * .22 : p < .5 ? 1 + .08 * Math.sin(p * 18) : 1 - .18 * Math.exp(-(p - .5) * 9) * Math.cos((p - .5) * 30);
+          if (p > 1.2) it.poke = -1; }
+        it.obj.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+        h.position.y = DECK_Y + HOVER + .08 * Math.min(1, it.t * 2) + bob + hop;
+        it.obj.rotation.y = it.base + Math.sin(it.t * .5) * .5 + it.spin;
         it.lab.material.opacity = Math.min(1, it.lab.material.opacity + dt * 2);
+        if (hint) { hint.position.set(h.position.x, h.position.y + 1.62 * S - .3, 0); hint.material.opacity = Math.min(.85, hint.material.opacity + dt) * (hintGone ? 0 : 1); }
       } else if (it.state === "leave") {
         it.lab.material.opacity = Math.max(0, it.lab.material.opacity - dt * 4);
         h.position.x -= dt * 3.8; h.position.y = DECK_Y + HOVER + bob; moving = 1;
@@ -632,9 +675,10 @@ export async function run(stage, PG) {
     itemLight.position.set(STOP_X + .4, DECK_Y + 1.1, 1);
     if (show) { itemLight.color.copy(show.color); itemLight.intensity += (4 - itemLight.intensity) * .08;
       const s = (time * .45) % 1; scanRing.position.y = .05 + s * 1.45; scanRing.material.color.copy(show.color); scanRing.material.opacity = .45 * Math.sin(s * Math.PI);
-      padRing.scale.setScalar(1 + Math.sin(time * 3) * .03);
+      padRing.scale.setScalar(1 + Math.sin(time * 3) * .03 + flashPad * .25); flashPad *= .9;
       if (launchT < 0) { beam.material.color.copy(show.color); beam.material.opacity += (.16 - beam.material.opacity) * .05; }
     } else if (launchT < 0) { itemLight.intensity *= .9; scanRing.material.opacity *= .85; beam.material.opacity *= .85; }
+    if (!show && hint) hint.material.opacity *= .8;
 
     for (const s of sparks) if (s.userData.life > 0) { const u = s.userData; u.life -= dt * 1.6;
       s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; u.vy -= dt * .8;

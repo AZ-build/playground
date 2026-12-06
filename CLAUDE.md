@@ -7,6 +7,7 @@
 - Art must be original. The hub is the "Fabrication Lab": a three.js scene (top) where the FAB-01 machine spits each game out onto a conveyor as its own 3D object, and a scrollable card menu (bottom) with PLAY. Look matches Bounce Lab: void black, brushed steel, real neon glow; fonts Chakra Petch + Tilt Neon.
 - The 3D scene (FORGE-01: a sci-fi forge that prints each game through a portal onto a mag-rail track) lives in `lab.js`. Each game's piece is a builder there keyed by its `icon` in games.js, made to look like a real piece of that game. A new game can reuse an icon, use `spark`, or get its own builder (also add an `ICONS` svg in index.html).
 - `assets/*.json` are real models exported from the games (dodo + T-rex from Save the Dodo, crawler from Zunex Waves) via three.js `toJSON` (call `updateMatrixWorld(true)` before exporting or every part lands at the origin).
+- The piece on the track is a toy: tap = hop + sparks + "boop", drag = spin with momentum. First visit shows a "TAP · SPIN" hint (localStorage pg-poked).
 - Keep it crisp: composer uses an MSAA render target, light bloom, pixel ratio up to 3 on phones.
 - The menu must keep working if the 3D scene fails to load.
 - Adrian isn't a coder: anything he has to do himself needs plain click-by-click steps.
