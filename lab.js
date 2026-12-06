@@ -162,13 +162,13 @@ export async function run(stage, PG) {
   beam.rotation.y = Math.PI / 6;
 
   /* ---------- the forge ---------- */
+  const stripMat = tint(glow(0x3ef6ff, 2.6));
   const forge = G(); forge.position.x = FORGE_X; scene.add(forge);
   const plinth = add(forge, mesh(new T.CylinderGeometry(1.75, 1.95, .3, 6), M.dark), 0, .15);
   add(forge, mesh(hexRing(1.86, .02), tint(glow(0x3ef6ff, 2.2)), false), 0, .2);
   add(forge, mesh(hexRing(1.7, .012), tint(glow(0x3ef6ff, 1.2)), false), 0, .305);
   const towerH = 3.0, tb = 1.22, tt = .92;
   const tower = add(forge, mesh(new T.CylinderGeometry(tt, tb, towerH, 6), M.gloss), 0, .3 + towerH / 2);
-  const stripMat = tint(glow(0x3ef6ff, 2.6));
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3;
     forge.add(strut(new T.Vector3(Math.sin(a) * tb * 1.005, .32, Math.cos(a) * tb * 1.005), new T.Vector3(Math.sin(a) * tt * 1.005, .3 + towerH, Math.cos(a) * tt * 1.005), .018, stripMat)); }
   const bands = [];
@@ -185,15 +185,17 @@ export async function run(stage, PG) {
   for (const [r, tilt] of [[.62, .5], [.78, -.35]]) { const g = add(forge, G(), 0, 4.05); g.rotation.x = Math.PI / 2 + tilt;
     add(g, mesh(new T.TorusGeometry(r, .03, 8, 64), M.steel)); add(g, mesh(new T.TorusGeometry(r, .036, 4, 64, .7), tint(glow(0x3ef6ff, 2.4)), false)); crownRings.push(g); }
   add(forge, new T.Mesh(new T.CylinderGeometry(.05, .12, .5, 12, 1, true), tint(additive(0x3ef6ff, { opacity: .5, side: T.DoubleSide }))), 0, 3.72);
-  // the portal: an upright ring facing the track, with a swirling event horizon
-  const portal = G(); portal.position.set(PORTAL_X - FORGE_X, DECK_Y + .95, 0); forge.add(portal);
-  const PR = 1.06;
-  const pframe = add(portal, mesh(new T.TorusGeometry(PR + .07, .12, 16, 96), M.steel)); pframe.rotation.y = Math.PI / 2;
+  // the portal: hangs over the display pad like a chute and drops the parts onto the track
+  const PORTAL_Y = DECK_Y + 2.5, PR = .82;
+  const portal = G(); portal.position.set(STOP_X, PORTAL_Y, 0); portal.rotation.x = .42; scene.add(portal);
+  add(portal, mesh(new T.TorusGeometry(PR + .06, .1, 16, 80), M.steel)).rotation.x = Math.PI / 2;
   const rimMat = tint(glow(0x3ef6ff, 3));
-  const rim = add(portal, mesh(new T.TorusGeometry(PR - .04, .022, 8, 96), rimMat, false)); rim.rotation.y = Math.PI / 2;
+  add(portal, mesh(new T.TorusGeometry(PR - .03, .02, 8, 80), rimMat, false), 0, -.02).rotation.x = Math.PI / 2;
+  add(portal, mesh(new T.CylinderGeometry(PR * .98, PR * .82, .22, 6, 1, true), std({ color: 0x16181d, metalness: .85, roughness: .35, side: T.DoubleSide })), 0, -.14);
+  add(portal, mesh(new T.TorusGeometry(PR * .82, .012, 4, 6), stripMat, false), 0, -.25).rotation.x = Math.PI / 2;
   const segs = add(portal, G());
-  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, s = add(segs, mesh(new RoundedBoxGeometry(.14, .1, .16, 2, .03), i % 4 ? M.dark : M.steel), 0, Math.sin(a) * (PR + .2), Math.cos(a) * (PR + .2));
-    s.rotation.x = -a; if (i % 4 === 0) add(s, mesh(new T.BoxGeometry(.15, .03, .05), stripMat, false), 0, .04); }
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, s = add(segs, mesh(new RoundedBoxGeometry(.16, .12, .12, 2, .03), i % 4 ? M.dark : M.steel), Math.cos(a) * (PR + .17), 0, Math.sin(a) * (PR + .17));
+    s.rotation.y = -a; if (i % 4 === 0) add(s, mesh(new T.BoxGeometry(.05, .13, .13), stripMat, false), .06); }
   const swirl = (arms, seed) => canvasTex(512, 512, (x, w, h) => {
     const c = w / 2; x.translate(c, c);
     const g = x.createRadialGradient(0, 0, 0, 0, 0, c); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.25, "rgba(255,255,255,.25)"); g.addColorStop(.85, "rgba(255,255,255,.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
@@ -203,13 +205,67 @@ export async function run(stage, PG) {
       x.strokeStyle = `rgba(255,255,255,${(1 - t) * .55})`; x.lineWidth = 2 + (1 - t) * 7; x.beginPath(); x.arc(0, 0, r, th, th + .22); x.stroke(); }
   });
   const horizon = [], hzMats = [];
-  for (const [arms, seed, op, z] of [[5, 0, .55, 0], [3, 1.4, .4, .01]]) { const m = tint(additive(0x3ef6ff, { map: swirl(arms, seed), opacity: op, side: T.DoubleSide }));
-    m.userData.base = op; hzMats.push(m); const d = add(portal, new T.Mesh(new T.CircleGeometry(PR - .04, 64), m), -.01 - z); d.rotation.y = -Math.PI / 2; horizon.push(d); }
-  const dark = add(portal, new T.Mesh(new T.CircleGeometry(PR - .04, 64), basic(0x020306)), .04); dark.rotation.y = -Math.PI / 2;
-  // pedestal + arms tying the portal to the tower
-  add(portal, mesh(new RoundedBoxGeometry(.5, DECK_Y + .95 - PR - .3, 1.1, 2, .05), M.dark), 0, -(PR + (DECK_Y + .95 - PR - .3) / 2) + .02);
-  for (const s of [-1, 1]) forge.add(strut(new T.Vector3(PORTAL_X - FORGE_X + .05, DECK_Y + .95 + .78, s * .78), new T.Vector3(-.75, 2.6, s * .42), .06, M.steel));
-  portalLight.position.set(PORTAL_X - .6, DECK_Y + .95, 0);
+  for (const [arms, seed, op, y] of [[5, 0, .6, -.03], [3, 1.4, .45, -.05]]) { const m = tint(additive(0x3ef6ff, { map: swirl(arms, seed), opacity: op, side: T.DoubleSide }));
+    m.userData.base = op; hzMats.push(m); const d = add(portal, new T.Mesh(new T.CircleGeometry(PR - .03, 64), m), 0, y); d.rotation.x = -Math.PI / 2; horizon.push(d); }
+  add(portal, new T.Mesh(new T.CircleGeometry(PR - .03, 64), basic(0x020306)), 0, .02).rotation.x = Math.PI / 2;
+  // gantry boom from the forge tower to the portal, with matter pulses running along it
+  const boomA = new T.Vector3(FORGE_X - .9, PORTAL_Y + .32, 0), boomB = new T.Vector3(STOP_X + PR + .12, PORTAL_Y + .32, 0), BL = boomA.x - boomB.x;
+  add(scene, mesh(new RoundedBoxGeometry(BL, .2, .34, 2, .05), M.steel), (boomA.x + boomB.x) / 2, boomA.y);
+  add(scene, mesh(new T.BoxGeometry(BL, .02, .02), stripMat, false), (boomA.x + boomB.x) / 2, boomA.y - .1, .17);
+  for (let x = boomB.x + .5; x < boomA.x - .2; x += .55) { const d = add(scene, mesh(new T.BoxGeometry(.04, .3, .04), M.dark), x, boomA.y - .22, .12); d.rotation.z = .6; }
+  const pipe = add(scene, mesh(new T.CylinderGeometry(.06, .06, BL, 12), M.dark), (boomA.x + boomB.x) / 2, boomA.y + .17, -.05); pipe.rotation.z = Math.PI / 2;
+  add(scene, mesh(new T.CylinderGeometry(.08, .1, .45, 6), M.steel), boomB.x - .05, PORTAL_Y + .1);
+  const pulses = []; for (let i = 0; i < 6; i++) { const p = add(scene, new T.Sprite(new T.SpriteMaterial({ map: dot, color: 0x3ef6ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })), 0, boomA.y + .17, -.05);
+    accentMats.push(p.material); p.scale.setScalar(.22); p.userData.o = i / 6; pulses.push(p); }
+  const chute = add(scene, new T.Mesh(new T.CylinderGeometry(.42, .5, PORTAL_Y - DECK_Y, 6, 1, true), tint(additive(0x3ef6ff, { opacity: 0, side: T.DoubleSide,
+    map: canvasTex(4, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.7)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); }) }))),
+    STOP_X, (PORTAL_Y + DECK_Y) / 2);
+  portalLight.position.set(STOP_X, PORTAL_Y - .5, .3);
+
+  /* ---------- two robot arms that assemble the piece ---------- */
+  const L1 = 1.2, L2 = 1.1, HAND = .26;
+  const jointMat = std({ color: 0x24272e, metalness: .8, roughness: .3 });
+  const armSkin = std({ color: 0xc9ced6, metalness: .75, roughness: .28 });
+  function makeArm(side) {
+    const root = add(scene, G(), STOP_X + side * 1.25, 0, -1.02);
+    add(root, mesh(new T.CylinderGeometry(.2, .3, DECK_Y - .05, 6), M.dark), 0, (DECK_Y - .05) / 2);
+    add(root, mesh(hexRing(.31, .012), tint(glow(0x3ef6ff, 1.8)), false), 0, .02);
+    const yaw = add(root, G(), 0, DECK_Y - .05);
+    add(yaw, mesh(new T.CylinderGeometry(.22, .24, .12, 24), jointMat), 0, .06);
+    add(yaw, mesh(new T.TorusGeometry(.23, .01, 6, 32), stripMat, false), 0, .1).rotation.x = Math.PI / 2;
+    add(yaw, mesh(new RoundedBoxGeometry(.2, .22, .26, 2, .04), armSkin), 0, .2);
+    const sh = add(yaw, G(), 0, .26);
+    add(sh, mesh(new T.CylinderGeometry(.11, .11, .3, 20), jointMat)).rotation.x = Math.PI / 2;
+    const up = add(sh, mesh(new RoundedBoxGeometry(L1, .13, .16, 2, .05), armSkin), L1 / 2);
+    add(up, mesh(new T.BoxGeometry(L1 * .7, .02, .012), stripMat, false), 0, 0, .082);
+    const el = add(sh, G(), L1);
+    add(el, mesh(new T.CylinderGeometry(.085, .085, .24, 20), jointMat)).rotation.x = Math.PI / 2;
+    const fore = add(el, mesh(new RoundedBoxGeometry(L2, .1, .12, 2, .04), armSkin), L2 / 2);
+    add(fore, mesh(new T.BoxGeometry(L2 * .6, .018, .012), stripMat, false), 0, 0, .062);
+    const wr = add(el, G(), L2);
+    add(wr, mesh(new T.SphereGeometry(.07, 16, 12), jointMat));
+    add(wr, mesh(new T.CylinderGeometry(.05, .06, .12, 16), armSkin), .08).rotation.z = Math.PI / 2;
+    add(wr, mesh(new RoundedBoxGeometry(.05, .08, .2, 2, .02), jointMat), .16);
+    const fingers = [];
+    for (const z of [-1, 1]) { const f = add(wr, mesh(new RoundedBoxGeometry(.11, .035, .025, 2, .01), armSkin), .23, 0, z * .07);
+      add(f, mesh(new T.BoxGeometry(.04, .036, .027), stripMat, false), .035); fingers.push(f); }
+    const arm = { side, root, yaw, sh, el, wr, fingers, grip: 0, cur: new T.Vector3(), rest: new T.Vector3(STOP_X + side * 1.0, DECK_Y + 1.45, -.55), job: null };
+    arm.cur.copy(arm.rest); return arm;
+  }
+  const arms = [makeArm(-1), makeArm(1)];
+  const _v = new T.Vector3(), _w = new T.Vector3();
+  function solve(arm, tip) {   // two-bone IK, hand always pointing down
+    arm.root.updateMatrixWorld(); const sw = arm.sh.getWorldPosition(_w);
+    const wx = tip.x, wy = tip.y + HAND, wz = tip.z, dx = wx - sw.x, dz = wz - sw.z, r = Math.hypot(dx, dz), h = wy - sw.y;
+    arm.yaw.rotation.y = Math.atan2(-dz, dx);
+    const D = Math.min(L1 + L2 - .002, Math.max(.2, Math.hypot(r, h)));
+    const elbow = Math.acos(T.MathUtils.clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
+    const a1 = Math.atan2(h, r) + Math.acos(T.MathUtils.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
+    const bend = Math.PI - elbow;
+    arm.sh.rotation.z = a1; arm.el.rotation.z = -bend; arm.wr.rotation.z = -(a1 - bend) - Math.PI / 2;
+    arm.fingers.forEach((f, i) => f.position.z = (i ? 1 : -1) * (.07 - arm.grip * .035));
+  }
+  arms.forEach(a => solve(a, a.cur));
   // floating hologram status screen
   const scrC = document.createElement("canvas"); scrC.width = 1024; scrC.height = 512;
   const scrTex = new T.CanvasTexture(scrC); scrTex.colorSpace = T.SRGBColorSpace; scrTex.anisotropy = 8;
@@ -308,7 +364,7 @@ export async function run(stage, PG) {
       g.userData.tick = t => pl.forEach(p => { const a = t * p.userData.sp + p.userData.o; p.position.set(Math.cos(a) * p.userData.r, 0, Math.sin(a) * p.userData.r); });
       return g; },
     dodo() { const g = island(0x6fcf4a, 0x8a5a33);
-      if (models.dodo) { const d = add(g, fit(models.dodo.clone(), .78, .7), -.05, g.userData.top); d.rotation.y = -.5; }
+      if (models.dodo) { const d = add(g, fit(models.dodo.clone(), .78, .7), -.05, g.userData.top); d.rotation.y = -.5; d.userData.gag = "pat"; }
       else add(g, egg(2.4), 0, g.userData.top);
       add(g, egg(.85), .3, g.userData.top, .18).rotation.z = .2;
       g.userData.tick = t => { g.children.at(-1).rotation.z = .2 + (Math.sin(t * 1.3) > .7 ? Math.sin(t * 16) * .12 : 0); };
@@ -316,7 +372,7 @@ export async function run(stage, PG) {
     speech() { const g = island(0x7cc95a, 0x9a6a3a, .58);
       for (const [x, z, h] of [[-.35, -.25, .5], [.38, -.2, .38]]) { add(g, mesh(new T.CylinderGeometry(.025, .035, h, 6), toon(0x8a5a33)), x, .46 + h / 2, z);
         for (let i = 0; i < 5; i++) { const l = add(g, mesh(new T.ConeGeometry(.06, .26, 4), toon(0x3fae4a)), x, .46 + h, z); l.rotation.set(Math.PI / 2 - .5, i * 1.25, 0); l.position.add(new T.Vector3(Math.sin(i * 1.25) * .1, 0, Math.cos(i * 1.25) * .1)); } }
-      if (models.rex) { const r = add(g, fit(models.rex.clone(), .78, .95), 0, g.userData.top); r.rotation.y = -.6; }
+      if (models.rex) { const r = add(g, fit(models.rex.clone(), .78, .95), 0, g.userData.top); r.rotation.y = -.6; r.userData.gag = "bite"; }
       const b = add(g, textSprite("RAWR!", { size: 82, color: "#ff8a3d", stroke: null, w: 320, h: 200, sc: .36, bg: (x, w, h) => {
         x.fillStyle = "#fff"; x.strokeStyle = "#2a1a3a"; x.lineWidth = 8; x.beginPath(); x.roundRect(10, 10, w - 20, h - 60, 40); x.moveTo(70, h - 52); x.lineTo(60, h - 10); x.lineTo(120, h - 52); x.fill(); x.stroke(); } }), .42, 1.25);
       g.userData.tick = t => { b.position.y = 1.25 + Math.sin(t * 2.4) * .03; };
@@ -496,32 +552,143 @@ export async function run(stage, PG) {
     const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
     for (const m of ms) if (!m.userData.keep) { m.map && m.map !== radial && m.map !== dot && m.map.dispose(); m.emissiveMap && m.emissiveMap.dispose(); m.dispose(); } }); }
 
-  /* ---------- item lifecycle ---------- */
+  /* ---------- item lifecycle: charge -> parts drop in a pile -> arms assemble -> show (+ a gag) ---------- */
   const items = [];
-  let fs = { busy: false }, trackSpeed = 0, flash = 0;
-  const prodTime = reduce ? .05 : .9;
+  let fs = { busy: false }, trackSpeed = 0, flash = 0, chuteGlow = 0;
+  const prodTime = reduce ? .05 : .5;
   const wantColor = new T.Color(0x3ef6ff);
+  const bounceOut = t => { const n = 7.5625, d = 2.75; t = Math.min(1, t);
+    return t < 1 / d ? n * t * t : t < 2 / d ? n * (t -= 1.5 / d) * t + .75 : t < 2.5 / d ? n * (t -= 2.25 / d) * t + .9375 : n * (t -= 2.625 / d) * t + .984375; };
+  const easeIO = t => { t = Math.min(1, Math.max(0, t)); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  function release(it) { for (const a of arms) if (a.job && a.job.it === it) { a.job = null; a.grip = 0; } }
   function produce(g) {
-    for (const it of items) if (it.state === "emerge" || it.state === "show") { it.state = "leave"; it.t = 0; }
+    for (const it of items) if (it.state === "build" || it.state === "show") { release(it); it.state = "leave"; it.t = 0; }
     fs = { t: 0, busy: true, g, color: g.color }; wantColor.set(g.color); PG.sfx.whir();
   }
+  const rq = () => new T.Quaternion().setFromEuler(new T.Euler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3));
+  function plan(it, obj) {
+    obj.userData.tick && obj.userData.tick(time);
+    const chunks = [];
+    for (const c of obj.children) {
+      const bb = new T.Box3().setFromObject(c); if (bb.isEmpty()) continue;
+      const size = bb.getSize(new T.Vector3()), ctr = bb.getCenter(new T.Vector3());
+      const fq = c.quaternion.clone(), oc = ctr.clone().sub(c.position).applyQuaternion(fq.clone().invert());
+      let gag = null; c.traverse(o => { if (o.userData.gag) gag = o.userData.gag; });
+      chunks.push({ c, fp: c.position.clone(), fq, fs: c.scale.clone(), oc, size, dim: Math.max(size.x, size.y, size.z), gag, bottom: bb.min.y });
+    }
+    // where each part lands in the pile
+    const dropY = (PORTAL_Y - .25 - DECK_Y - HOVER) / S;
+    chunks.forEach((k, i) => {
+      const a = k.gag ? .5 : Math.random() * 6.3, r = k.gag ? .62 : .12 + Math.random() * .42, flat = Math.min(k.size.x, k.size.y, k.size.z);
+      k.rq = k.c.isSprite ? k.fq.clone() : (k.dim > .5 ? new T.Quaternion().setFromEuler(new T.Euler((Math.random() - .5) * .9, Math.random() * 6.3, (Math.random() - .5) * .9)).multiply(k.fq) : rq());
+      const rc = new T.Vector3(Math.cos(a) * r, Math.max(.03, flat * .5) - .04, Math.sin(a) * r * .8);
+      k.rp = rc.sub(k.oc.clone().applyQuaternion(k.rq));
+      if (k.c.isSprite) k.rp.y = Math.max(.12, k.rp.y);
+      k.sp = new T.Vector3((Math.random() - .5) * .3, dropY, (Math.random() - .5) * .3); k.sq = rq();
+      k.d0 = i * .055 + Math.random() * .05; k.landed = false;
+    });
+    const end = Math.max(...chunks.map(k => k.d0)) + .55;
+    // the big parts are carried by the arms (bottom first), little ones snap in by magnet
+    let big = chunks.filter(k => !k.c.isSprite && k.dim >= .26).sort((x, y) => y.dim - x.dim).slice(0, 4);
+    for (const k of chunks) if (k.gag && !big.includes(k)) big.push(k);
+    big.sort((x, y) => (x.gag ? 1 : 0) - (y.gag ? 1 : 0) || x.bottom - y.bottom);
+    const free = [end, end];
+    big.forEach((k, j) => { const ai = k.gag === "pat" ? 0 : k.gag === "bite" ? 1 : j % 2; const st = Math.max(free[ai], end + j * .18);
+      k.arm = ai; k.t0 = st; k.t1 = st + .2; k.t2 = st + .52 + (k.gag === "pat" ? .25 : 0); free[ai] = k.t2 + .04; });
+    let last = Math.max(end, ...big.map(k => k.t2)) + .02;
+    chunks.filter(k => !big.includes(k)).forEach((k, i) => { k.m0 = last + i * .025; k.m1 = k.m0 + .22; });
+    it.chunks = chunks; it.big = big;
+    it.buildEnd = Math.max(last, ...chunks.map(k => k.m1 || 0)) + .05;
+    it.gagType = (chunks.find(k => k.gag && big.includes(k)) || {}).gag || "five";
+  }
+  function pose(k, p, q) { k.c.position.copy(p); k.c.quaternion.copy(q); }
+  const _p = new T.Vector3(), _q = new T.Quaternion();
+  function chunkWorld(it, k, out) { return it.obj.localToWorld(out.copy(k.oc).applyQuaternion(k.c.quaternion).add(k.c.position)); }
+  function finish(it) { for (const k of it.chunks) { k.c.visible = true; pose(k, k.fp, k.fq); k.c.scale.copy(k.fs); } release(it); }
   function spawn(g) {
     let obj; try { obj = (builders[g.icon] || builders.spark)(g.color); } catch (e) { console.warn(e); obj = builders.spark(g.color); }
     obj.traverse(o => { if (o.isMesh && o.castShadow !== false) o.castShadow = true; });
     const holder = G(); holder.add(obj);
     const hov = add(holder, new T.Mesh(new T.CircleGeometry(.55, 32), additive(g.color, { map: radial, opacity: .35 })), 0, -HOVER + .01); hov.rotation.x = -Math.PI / 2;
-    holder.position.set(PORTAL_X - .2, DECK_Y + HOVER, 0); obj.scale.setScalar(.001);
-    const lab = labelSprite(g.title, g.color); lab.position.y = 1.62; lab.scale.multiplyScalar(1 / S); holder.add(lab); holder.scale.setScalar(S);
+    holder.position.set(STOP_X, DECK_Y + HOVER, 0);
+    const lab = labelSprite(g.title, g.color); lab.visible = false; holder.add(lab);  // the title lives on the menu + hologram now holder.scale.setScalar(S);
     scene.add(holder);
-    items.push({ holder, obj, lab, hov, g, state: "emerge", t: 0, color: new T.Color(g.color), base: -.35 + (Math.random() - .5) * .2, spin: 0, vel: 0, poke: -1 });
-    flash = 1; emit(24, PORTAL_X - .1, DECK_Y + .95, 0, PR * .9, new T.Color(g.color), 2.2);
+    const it = { holder, obj, lab, hov, g, state: "build", t: 0, color: new T.Color(g.color), base: -.35 + (Math.random() - .5) * .2, spin: 0, vel: 0, poke: -1, gagT: -1 };
+    obj.rotation.y = it.base;
+    plan(it, obj); holder.updateMatrixWorld(true);
+    if (reduce) { finish(it); it.state = "show"; } else it.chunks.forEach(k => k.c.visible = false);
+    items.push(it);
+    flash = 1; chuteGlow = 1; emit(20, STOP_X, PORTAL_Y - .3, 0, PR * .7, new T.Color(g.color), .8);
+  }
+  function stepBuild(it, dt) {
+    const t = it.t;
+    for (const k of it.chunks) {
+      if (t < k.d0) { k.c.visible = false; continue; }
+      k.c.visible = true;
+      const dt0 = (t - k.d0) / .5;
+      if (dt0 < 1) { const e = bounceOut(dt0), eh = easeIO(dt0 * 1.3);
+        _p.set(k.sp.x + (k.rp.x - k.sp.x) * eh, k.sp.y + (k.rp.y - k.sp.y) * e, k.sp.z + (k.rp.z - k.sp.z) * eh); _q.slerpQuaternions(k.sq, k.rq, Math.min(1, dt0 * 1.4)); pose(k, _p, _q); continue; }
+      if (!k.landed) { k.landed = true; if (k.dim > .25) { PG.sfx.clunk(); chunkWorld(it, k, _v); emit(5, _v.x, DECK_Y + .1, _v.z, .2, it.color, -.6); } }
+      if (k.t0 !== undefined) {
+        if (t < k.t1) { pose(k, k.rp, k.rq); continue; }
+        const e = easeIO((t - k.t1) / (k.t2 - k.t1));
+        _p.lerpVectors(k.rp, k.fp, e); _p.y += Math.sin(e * Math.PI) * (k.gag === "pat" ? .6 : .35);
+        _q.slerpQuaternions(k.rq, k.fq, Math.min(1, e * 1.2));
+        if (k.gag === "pat" && e > .2 && e < .8) _q.multiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, Math.sin(t * 40) * .25)));
+        pose(k, _p, _q); if (e >= 1 && !k.done) { k.done = true; PG.sfx.tick(); }
+        continue; }
+      if (k.m0 !== undefined) { if (t < k.m0) { pose(k, k.rp, k.rq); continue; }
+        const e = easeIO((t - k.m0) / .22); _p.lerpVectors(k.rp, k.fp, e); _p.y += Math.sin(e * Math.PI) * .15; _q.slerpQuaternions(k.rq, k.fq, e); pose(k, _p, _q);
+        if (e >= 1 && !k.done) { k.done = true; chunkWorld(it, k, _v); emit(3, _v.x, _v.y, _v.z, .05, it.color, -.5); } }
+    }
+    // arms follow their part
+    for (const k of it.big) { const a = arms[k.arm]; if (t < k.t0 - .02 || t > k.t2 + .02) continue;
+      chunkWorld(it, k, _w); _w.y += Math.min(k.size.y, .5) * .5 * S;
+      if (!a.job || a.job.k !== k) a.job = { it, k, from: a.cur.clone() };
+      if (t < k.t1) { const e = easeIO((t - k.t0) / (k.t1 - k.t0)); a.cur.lerpVectors(a.job.from, _w, e); a.cur.y += Math.sin(e * Math.PI) * .25; a.grip = 0; }
+      else { a.cur.copy(_w); a.grip = t < k.t2 - .03 ? 1 : 0; if (t >= k.t2) a.job = null; } }
+    if (t >= it.buildEnd) { finish(it); it.state = "show"; it.t = 0; it.gagT = 0; PG.sfx.ding(); drawScreen(it.g.title, 1, it.g.color, "ASSEMBLED"); }
+  }
+  // little shows the arms put on once the piece is built
+  function stepGag(it, dt) {
+    if (it.gagT < 0) return; it.gagT += dt; const t = it.gagT, top = new T.Box3().setFromObject(it.obj).max.y;
+    const want = [null, null];
+    if (it.gagType === "pat" || it.gagType === "bite") {
+      const k = it.chunks.find(c => c.gag === it.gagType); const hb = new T.Box3().setFromObject(k.c), hc = hb.getCenter(new T.Vector3());
+      if (it.gagType === "pat") {
+        const head = new T.Vector3(hc.x + .05, hb.max.y + .02, hc.z);
+        if (t < .3) want[0] = head.clone().add(new T.Vector3(0, .25 * (1 - t / .3) + .08, 0));
+        else if (t < 1.5) { const ph = (t - .3) * 3.2, c = Math.max(0, Math.sin(ph * Math.PI)); want[0] = head.clone().add(new T.Vector3(0, .08 - c * .1, 0));
+          k.c.scale.copy(k.fs).multiply(_v.set(1 + c * .08, 1 - c * .14, 1 + c * .08));
+          if (Math.floor(ph) !== Math.floor(ph - dt * 3.2) && Math.floor(ph) < 4) PG.sfx.boop(); }
+        else { k.c.scale.copy(k.fs); if (t > 2.2) it.gagT = -1; }
+      } else {
+        const mouth = new T.Vector3(hb.max.x + .05, hb.max.y - .05, hc.z + .1);
+        if (t < .45) want[1] = mouth.clone().add(new T.Vector3(.35 - t * .5, .2, 0));
+        else if (t < .62) { want[1] = mouth.clone().add(new T.Vector3(.12, .2, 0)); const e = (t - .45) / .17;
+          k.c.position.copy(k.fp).add(_v.set(.12 * Math.sin(e * Math.PI), .08 * Math.sin(e * Math.PI), 0)); k.c.rotation.z = Math.sin(e * Math.PI) * .25;
+          if (!it.snapped) { it.snapped = true; PG.sfx.snap(); } }
+        else if (t < 1.3) { const e = (t - .62) / .68; want[1] = mouth.clone().add(new T.Vector3(.5 + e * .3, .5 + e * .3, -.2 * e)); want[1].x += Math.sin(t * 60) * .04 * (1 - e);
+          k.c.position.copy(k.fp); k.c.quaternion.copy(k.fq); }
+        else if (t > 2) it.gagT = -1;
+      }
+    } else {
+      const meet = new T.Vector3(STOP_X, top + .45, .1);
+      if (t < .32) { const e = easeIO(t / .32); want[0] = meet.clone().add(new T.Vector3(-.45 + e * .3, 0, 0)); want[1] = meet.clone().add(new T.Vector3(.45 - e * .3, 0, 0)); }
+      else if (t < .42) { const e = (t - .32) / .1; want[0] = meet.clone().add(new T.Vector3(-.15 + e * .1, 0, 0)); want[1] = meet.clone().add(new T.Vector3(.15 - e * .1, 0, 0));
+        if (!it.clinked) { it.clinked = true; setTimeout(() => PG.sfx.tick(), 60); emit(12, STOP_X, meet.y, .1, .05, it.color, -1.5); } }
+      else if (t < .7) { want[0] = meet.clone().add(new T.Vector3(-.3, .15, 0)); want[1] = meet.clone().add(new T.Vector3(.3, .15, 0)); }
+      else if (t > 1.2) it.gagT = -1;
+    }
+    want.forEach((w, i) => { if (w) { arms[i].cur.lerp(w, 1 - Math.pow(.0005, dt)); arms[i].job = { it, gag: true }; } else if (arms[i].job && arms[i].job.gag) arms[i].job = null; });
+    if (it.gagT < 0) arms.forEach(a => { if (a.job && a.job.gag) a.job = null; });
   }
   addEventListener("pg:select", e => produce(e.detail.g));
   const burst = add(scene, new T.Mesh(new T.RingGeometry(.5, .6, 6), additive(0xffffff, { opacity: 0, side: T.DoubleSide })), STOP_X, DECK_Y + .03);
   burst.rotation.set(-Math.PI / 2, 0, Math.PI / 6);
   let launchT = -1; const launchColor = new T.Color();
   addEventListener("pg:play", () => {
-    for (const it of items) if (it.state === "show" || it.state === "emerge") { it.state = "launch"; it.t = 0; launchColor.copy(it.color); }
+    for (const it of items) if (it.state === "show" || it.state === "build") { if (it.state === "build") finish(it); it.gagT = -1; it.state = "launch"; it.t = 0; launchColor.copy(it.color); }
     launchT = 0; drawScreen("Launching", 1, "#ffffff", "LAUNCH");
   });
 
@@ -539,8 +706,8 @@ export async function run(stage, PG) {
     renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
     renderer.setSize(w, h, false); composer.setSize(w, h);
     camera.aspect = w / h; narrow = camera.aspect < 1.25;
-    const halfW = narrow ? 2.75 : 6.4, halfH = narrow ? 2.0 : 2.55;
-    target.set(narrow ? .6 : .5, narrow ? 1.45 : 1.85, 0);
+    const halfW = narrow ? 2.6 : 6.4, halfH = narrow ? 2.25 : 2.6;
+    target.set(narrow ? STOP_X + .45 : .5, narrow ? 1.95 : 2.0, 0);
     S = narrow ? 1.15 : 1.35; pad.scale.setScalar(S); if (launchT < 0) beam.scale.set(S, 1, S);
     const vt = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
     const dist = Math.min(20, Math.max(halfH / vt, halfW / (vt * camera.aspect)));
@@ -556,7 +723,7 @@ export async function run(stage, PG) {
   let drag = null, hintGone = false;
   try { hintGone = localStorage.getItem("pg-poked") === "1"; } catch (e) {}
   const hint = hintGone ? null : add(scene, textSprite("TAP  ·  SPIN", { size: 64, color: "#cfe9f2", stroke: null, w: 512, h: 96, sc: .21, font: "'Chakra Petch', sans-serif" }));
-  if (hint) hint.material.opacity = 0;
+  if (hint) { hint.material.opacity = 0; hint.material.depthTest = false; hint.renderOrder = 5; }
   function pieceAt(e) {
     const it = items.find(x => x.state === "show"); if (!it) return null;
     const r = el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -598,13 +765,17 @@ export async function run(stage, PG) {
     if (fs.busy) {
       fs.t += dt; const p = Math.min(1, fs.t / prodTime); charge = p;
       if (Math.floor(fs.t * 15) !== Math.floor((fs.t - dt) * 15)) drawScreen(fs.g.title, p, fs.color, "FABRICATING");
-      if (Math.random() < .5) emit(1, PORTAL_X - .05, DECK_Y + .95, 0, PR, accent, .6);
+      if (Math.random() < .4) emit(1, STOP_X, PORTAL_Y - .1, 0, PR * .8, accent, -.3);
       if (p >= 1) { fs.busy = false; spawn(fs.g); PG.sfx.clunk(); }
     }
     spin += ((fs.busy ? 6 : .5) - spin) * .06;
-    horizon[0].rotation.x += dt * spin; horizon[1].rotation.x -= dt * spin * .7;
+    horizon[0].rotation.z += dt * spin; horizon[1].rotation.z -= dt * spin * .7;
     hzMats.forEach(m => m.opacity = m.userData.base * (1 + charge * .8 + flash));
-    segs.rotation.x -= dt * spin * .25;
+    segs.rotation.y -= dt * spin * .25;
+    pulses.forEach(p => { const k = (time * (fs.busy ? 1.6 : .35) + p.userData.o) % 1; p.position.x = boomA.x - k * BL; p.material.opacity = (fs.busy ? .9 : .25) * Math.sin(k * Math.PI); });
+    chuteGlow *= Math.pow(.25, dt); chute.material.opacity = chuteGlow * .35 + charge * .12;
+    // arms: idle sway when they have nothing to do
+    for (const a of arms) { if (!a.job) { _v.copy(a.rest); _v.y += Math.sin(time * 1.3 + a.side) * .04; _v.x += Math.sin(time * .7 + a.side * 2) * .05; a.cur.lerp(_v, 1 - Math.pow(.02, dt)); a.grip *= .8; } solve(a, a.cur); }
     rimMat.emissiveIntensity = 2.6 + charge * 2 + flash * 3;
     portalLight.intensity = 2 + charge * 5 + flash * 10;
     stripMat.emissiveIntensity = 2.2 + charge * 2;
@@ -619,16 +790,12 @@ export async function run(stage, PG) {
     let moving = 0, show = null;
     for (let k = items.length - 1; k >= 0; k--) {
       const it = items[k], h = it.holder; it.t += dt;
-      it.obj.userData.tick && it.obj.userData.tick(time);
+      if (it.state !== "build") it.obj.userData.tick && it.obj.userData.tick(time);
       const bob = Math.sin(time * 2 + k) * .025;
-      if (it.state === "emerge") {
-        const sc = reduce ? 1 : back(it.t / .45); it.obj.scale.setScalar(Math.max(.001, sc));
-        const d = reduce ? 1 : ease(Math.max(0, it.t - .15) / 1.4), sx = PORTAL_X - .2;
-        h.position.x = sx + (STOP_X - sx) * d; h.position.y = DECK_Y + HOVER + bob; moving = 1;
-        it.obj.rotation.y = it.base + (1 - d) * 1.2;
-        if (d >= 1) { it.state = "show"; it.t = 0; it.obj.scale.setScalar(1); PG.sfx.ding(); drawScreen(it.g.title, 1, it.g.color, "DELIVERED"); }
+      if (it.state === "build") {
+        h.position.y = DECK_Y + HOVER; stepBuild(it, dt);
       } else if (it.state === "show") {
-        show = it;
+        show = it; stepGag(it, dt);
         // toy physics: spin momentum from drags/pokes, a hop + squash on each poke
         if (!(drag && drag.it === it)) { it.spin += it.vel * dt; it.vel *= Math.pow(.25, dt); it.spin *= Math.abs(it.vel) < .3 ? Math.pow(.6, dt) : 1; }
         let hop = 0, sq = 1;
@@ -640,7 +807,7 @@ export async function run(stage, PG) {
         h.position.y = DECK_Y + HOVER + .08 * Math.min(1, it.t * 2) + bob + hop;
         it.obj.rotation.y = it.base + Math.sin(it.t * .5) * .5 + it.spin;
         it.lab.material.opacity = Math.min(1, it.lab.material.opacity + dt * 2);
-        if (hint) { hint.position.set(h.position.x, h.position.y + 1.62 * S - .3, 0); hint.material.opacity = Math.min(.85, hint.material.opacity + dt) * (hintGone ? 0 : 1); }
+        if (hint) { hint.position.set(h.position.x, DECK_Y - .12, .85); hint.material.opacity = Math.min(.85, hint.material.opacity + dt) * (hintGone ? 0 : 1); }
       } else if (it.state === "leave") {
         it.lab.material.opacity = Math.max(0, it.lab.material.opacity - dt * 4);
         h.position.x -= dt * 3.8; h.position.y = DECK_Y + HOVER + bob; moving = 1;
