@@ -72,9 +72,9 @@ window.PLAYGROUND_GAMES = [
   {
     id: "puck-puck",
     title: "Puck Puck",
-    tagline: "Two thumbs. Two skaters. One heavy puck.",
-    desc: "Neon rink hockey against the bots. Each thumb drives a skater; swipe through the puck to shoot, ease into it to carry.",
-    controls: "One thumb per skater, swipe to shoot",
+    tagline: "One heavy puck. Bots or a friend.",
+    desc: "Neon rink hockey from 1 v 1 to 4 v 4. Drive one or two skaters against the bots, or lay the phone flat and play a friend. Swipe through the puck to shoot, ease into it to carry.",
+    controls: "Thumb just below your skater, swipe to shoot",
     url: "games/puck-puck/",
     shelf: "lab", icon: "puck", color: "#ff3fb4", home: "lives here in playground"
   },
