@@ -106,6 +106,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <div class="lbl">Sound</div><div class="seg" data-set="sound"><button data-v="1">On</button><button data-v="0">Off</button></div>
   <div class="lbl">Vibration (Android)</div><div class="seg" data-set="vibe"><button data-v="1">On</button><button data-v="0">Off</button></div>
   <div class="lbl">Skater sits</div><div class="seg" data-set="grip"><button data-v="1">Above thumb</button><button data-v="0">Under thumb</button></div>
+  <div class="lbl">Thumb sensitivity</div><div class="seg" data-set="gain"><button data-v="1">100%</button><button data-v="1.3">130%</button><button data-v="1.6">160%</button><button data-v="2">200%</button></div>
   <div class="lbl">Skater speed</div><div class="seg" data-set="snap"><button data-v="0">Smooth</button><button data-v="1">Snappy</button></div>
   <button class="btn go" data-act="back">Done</button>
 </div></div>
@@ -132,7 +133,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 // ============================================================ tuning
 const CFG = {
   W: 18, L: 32, CR: 4.2, GW: 6.2, GD: 2.3, postR: .3,      // rink (world units)
-  R: 1.12, PR: .72,                                          // skater and puck radius
+  R: .96, PR: .62,                                          // skater and puck radius
   // your skaters chase your thumb
   holdK: 22, holdMax: 38, holdAcc: 300,
   glide: 1.6,                                                // skaters you let go of slow down this fast
@@ -160,7 +161,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-const SET = Object.assign({ diff: 1, len: 180, sound: 1, vibe: 1, snap: 1, size: 2, pace: 0.78, grip: 1, ctrl: 1, duo: 0 }, store.get('puckpuck-settings', {}));
+const SET = Object.assign({ diff: 1, len: 180, sound: 1, vibe: 1, snap: 1, size: 2, pace: 0.78, grip: 1, ctrl: 1, duo: 0, gain: 1.6 }, store.get('puckpuck-settings', {}));
 applyRink(SET.size);
 const buzz = p => { if (!SET.vibe || mode !== 'play') return; try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 
@@ -690,7 +691,7 @@ function placeForFaceoff() {
   for (const pl of players) { pl.p.x = pl.home.x; pl.p.y = pl.home.y; pl.v.x = pl.v.y = 0; pl.tgt.x = pl.p.x; pl.tgt.y = pl.p.y; pl.ai.chaser = false; pl.ai.t = 0; pl.face = pl.team ? Math.PI / 2 : -Math.PI / 2; }
   Object.assign(puck, { p: { x: 0, y: 0 }, v: { x: 0, y: 0 }, trail: [], heat: 0, last: null, lastT: 9, inNet: 0, spin: 0 });
   // keep thumbs that are still down: re-grab from where the skater now is
-  for (const pl of humans) if (pl.held !== null && !SET.grip) { const t = touches.get(pl.held); if (t) { const w = toWorld(t.X, t.Y); pl.off.x = pl.p.x - w.x; pl.off.y = pl.p.y - w.y; } }
+  for (const pl of humans) if (pl.held !== null) { const t = touches.get(pl.held); if (t) { const w = toWorld(t.X, t.Y); pl.anc = { x: pl.p.x, y: pl.p.y }; pl.t0 = w; } }
 }
 function startPhase(ph) {
   S.phase = ph; S.t = 0;
@@ -935,6 +936,8 @@ cv.addEventListener('pointerdown', e => {
     if (bd < R * 1.6) { pick.off.x *= .5; pick.off.y *= .5; }
     pick.tgt.x = pick.p.x; pick.tgt.y = pick.p.y;
   }
+  // from here the skater moves by your thumb's movement times the sensitivity
+  pick.anc = { x: pick.tgt.x, y: pick.tgt.y }; pick.t0 = { x: w.x, y: w.y };
   touches.set(e.pointerId, { X: e.clientX, Y: e.clientY });
   try { cv.setPointerCapture(e.pointerId); } catch {}
   sfx.grab();
@@ -945,7 +948,11 @@ cv.addEventListener('pointermove', e => {
   t.X = e.clientX; t.Y = e.clientY;
   const pl = humans.find(h => h.held === e.pointerId); if (!pl) return;
   const w = toWorld(e.clientX, e.clientY);
-  pl.tgt.x = clamp(w.x + pl.off.x, -HW + R, HW - R); pl.tgt.y = clamp(w.y + pl.off.y, -HL + R, HL - R);
+  const g = SET.gain || 1.6;
+  const rx = pl.anc.x + (w.x - pl.t0.x) * g, ry = pl.anc.y + (w.y - pl.t0.y) * g;
+  const cx = clamp(rx, -HW + R, HW - R), cy = clamp(ry, -HL + R, HL - R);
+  pl.anc.x += cx - rx; pl.anc.y += cy - ry;   // pushing into the boards doesn't build up slack
+  pl.tgt.x = cx; pl.tgt.y = cy;
 }, { passive: false });
 const release = e => { touches.delete(e.pointerId); for (const h of humans) if (h.held === e.pointerId) h.held = null; };
 cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('lostpointercapture', release);
