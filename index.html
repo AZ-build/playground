@@ -36,7 +36,7 @@ button,input{font:inherit;color:inherit;background:none;border:0}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:8px}
 .neon{--n:var(--c);color:color-mix(in srgb,var(--n) 25%,#fff);
-  text-shadow:0 0 1px #fff,0 0 4px var(--n),0 0 10px var(--n),0 0 22px var(--n),0 0 44px color-mix(in srgb,var(--n) 60%,transparent)}
+  text-shadow:0 0 1px #fff,0 0 3px var(--n),0 0 9px color-mix(in srgb,var(--n) 70%,transparent)}
 
 /* ---------- stage (3D) ---------- */
 #stage{position:fixed;left:0;right:0;top:0;height:var(--stageH);overflow:hidden;
@@ -63,7 +63,7 @@ button{cursor:pointer}
     repeating-radial-gradient(circle at 30% 20%,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),#0b0c10;
   border-radius:22px 22px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -20px 60px rgba(0,0,0,.8)}
 #panel::before{content:"";position:absolute;top:0;left:26px;right:26px;height:2px;border-radius:2px;transition:background .4s,box-shadow .4s;
-  background:color-mix(in srgb,var(--c) 35%,#fff);box-shadow:0 0 4px var(--c),0 0 14px var(--c),0 0 34px var(--c)}
+  background:color-mix(in srgb,var(--c) 35%,#fff);box-shadow:0 0 3px var(--c),0 0 10px color-mix(in srgb,var(--c) 60%,transparent)}
 #now{display:flex;align-items:center;gap:14px;padding:16px clamp(14px,3vw,28px) 10px}
 #now .meta{flex:1;min-width:0}
 #nowKicker{font:600 10px var(--f);letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
@@ -78,7 +78,7 @@ button{cursor:pointer}
   font:700 17px var(--f);letter-spacing:.18em;text-transform:uppercase;color:#f4ffff;border:3px solid transparent;
   background:radial-gradient(120% 140% at 50% 0%,color-mix(in srgb,var(--c) 45%,#041416),rgba(4,10,14,.95)) padding-box,
     linear-gradient(180deg,#9aa1ab,#3a3f47 30%,#1b1d22 55%,#5b616b 80%,#22252b) border-box;
-  box-shadow:0 0 6px var(--c),0 0 22px color-mix(in srgb,var(--c) 55%,transparent),0 8px 24px rgba(0,0,0,.7),inset 0 0 0 1.5px color-mix(in srgb,var(--c) 40%,#fff),inset 0 0 14px color-mix(in srgb,var(--c) 60%,transparent);
+  box-shadow:0 0 4px var(--c),0 0 12px color-mix(in srgb,var(--c) 40%,transparent),0 8px 24px rgba(0,0,0,.7),inset 0 0 0 1.5px color-mix(in srgb,var(--c) 40%,#fff),inset 0 0 14px color-mix(in srgb,var(--c) 60%,transparent);
   text-shadow:0 0 1px #fff,0 0 10px var(--c);transition:box-shadow .4s,background .4s}
 #play svg{width:18px;height:18px;fill:#fff;filter:drop-shadow(0 0 4px var(--c))}
 #play:active{transform:scale(.97)}
@@ -187,6 +187,8 @@ const ICONS = {
   speech:'<rect x="17" y="5" width="14" height="22" rx="7"/><path d="M11 22a13 13 0 0026 0M24 35v7M17 42h14"/>',
   spark:'<path d="M24 6l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/>'
 };
+// every game link carries ?from=playground so the game can show a back button (see back.js)
+const withFrom = u => { try { const x = new URL(u, location.href); x.searchParams.set("from", "playground"); return x.href; } catch (e) { return u; } };
 const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id] || ICONS.spark}</svg>`;
 
 /* sound: tiny synth, no files */
@@ -253,15 +255,16 @@ function select(i, force) {
   $("#nowTitle").textContent = g.title;
   $("#nowTag").textContent = g.tagline + " · " + g.controls;
   $("#nowKicker").textContent = g.shelf === "lab" ? "Fresh from the lab" : g.shelf === "kids" ? "For the kids" : "Arcade";
-  $("#nowExtras").innerHTML = (g.extras || []).map(x => `<a href="${x.url}">${x.title}</a>`).join("");
-  $("#play").href = g.url;
+  $("#nowExtras").innerHTML = (g.extras || []).map(x => `<a href="${withFrom(x.url)}">${x.title}</a>`).join("");
+  $("#play").href = withFrom(g.url);
   rack.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", +c.dataset.i === i));
   const c = rack.querySelector(`.card[data-i="${i}"]`); c && c.scrollIntoView({ block: "nearest", behavior: "smooth" });
   history.replaceState(null, "", "#" + g.id);
   if (changed) { sfx.tick(); window.dispatchEvent(new CustomEvent("pg:select", { detail: { i, g } })); }
 }
 function play(url) {
-  const g = GAMES[sel]; url = url || g.url;
+  const g = GAMES[sel]; url = withFrom(url || g.url);
+  try { localStorage.setItem("pg-last", g.id); } catch (e) {}
   sfx.play(); setTimeout(() => $("#flash").classList.add("on"), window.PG_3D ? 520 : 0);
   window.dispatchEvent(new CustomEvent("pg:play"));
   setTimeout(() => location.href = url, window.PG_3D ? 850 : 300);
@@ -300,7 +303,9 @@ setTimeout(moreCheck, 300);
 
 window.PG = { GAMES, sfx, select, get sel() { return sel; } };
 drawMute();
-const fromHash = GAMES.findIndex(g => "#" + g.id === location.hash);
+let lastId = ""; try { lastId = localStorage.getItem("pg-last") || ""; } catch (e) {}
+let fromHash = GAMES.findIndex(g => "#" + g.id === location.hash);
+if (fromHash < 0) fromHash = GAMES.findIndex(g => g.id === lastId);
 sel = fromHash >= 0 ? fromHash : 0;
 renderRack();
 // pick the first game once the 3D lab is up (or right away if it can't load)
@@ -337,7 +342,7 @@ function run(THREE, X) {
 
   const scene = new T.Scene();
   scene.background = new T.Color(0x050507);
-  scene.fog = new T.Fog(0x050507, 12, 26);
+  scene.fog = new T.Fog(0x050507, 16, 30);
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new X.RoomEnvironment(), .04).texture;
 
@@ -379,9 +384,9 @@ function run(THREE, X) {
   const wall = mesh(new T.PlaneGeometry(40, 14), std({ color: 0x0b0c10, metalness: .2, roughness: .8, envMapIntensity: .25 }), false);
   wall.position.set(0, 7, -3.2); scene.add(wall);
   for (let i = -6; i <= 6; i++) { const s = mesh(new T.BoxGeometry(.04, 14, .04), darkSteel, false); s.position.set(i * 1.6, 7, -3.15); scene.add(s); }
-  const tube = (c, x, y, len, vertical) => { const t = mesh(new T.CapsuleGeometry(.035, len, 4, 8), glow(c, 1.8), false);
+  const tube = (c, x, y, len, vertical) => { const t = mesh(new T.CapsuleGeometry(.035, len, 4, 8), glow(c, 1.4), false);
     if (!vertical) t.rotation.z = Math.PI / 2; t.position.set(x, y, -3.05); scene.add(t); };
-  tube(0x3ef6ff, -3.2, 3.4, 4.2, false); tube(0xff3fb4, -5.8, 2.2, 2.6, true); tube(0x3ef6ff, 6.6, 3.8, 3, true);
+  tube(0x3ef6ff, -2.4, 2.7, 3.2, false); tube(0xff3fb4, -5.8, 2.2, 2.6, true); tube(0x3ef6ff, 6.6, 3.8, 3, true);
   const sign = new T.Mesh(new T.PlaneGeometry(3.2, .8), new T.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 128, (x) => {
     x.font = "700 92px 'Chakra Petch', sans-serif"; x.fillStyle = "rgba(255,255,255,.07)"; x.fillText("FAB-01", 10, 100); }) }));
   sign.position.set(-1.4, 4.6, -3.1); scene.add(sign);
@@ -457,7 +462,7 @@ function run(THREE, X) {
   const MW = 2.0, MH = 1.75, mouthY = BELT_Y + MH / 2 - .02;
   const mouthMat = new T.MeshStandardMaterial({ color: 0x000000, emissive: 0x3ef6ff, emissiveIntensity: .08, roughness: 1 });
   const mouth = new T.Mesh(new T.PlaneGeometry(MW, MH), mouthMat); mouth.rotation.y = -Math.PI / 2; mouth.position.set(mouthX - .012, mouthY, 0); fab.add(mouth);
-  const rimMat = glow(0x3ef6ff, 2.6);
+  const rimMat = glow(0x3ef6ff, 1.8);
   for (const [w, h, d, z, y] of [[.04, .04, MW + .08, 0, MH / 2 + .02], [.04, .04, MW + .08, 0, -MH / 2 - .02], [.04, MH, .04, MW / 2 + .02, 0], [.04, MH, .04, -MW / 2 - .02, 0]]) {
     const r = mesh(new T.BoxGeometry(w, h, d), rimMat, false); r.position.set(mouthX - .02, mouthY + y, z); fab.add(r); }
   const mouthLight = new T.PointLight(0x3ef6ff, 1.5, 3, 2); mouthLight.position.set(mouthX - .5, mouthY, 0); fab.add(mouthLight);
@@ -470,7 +475,7 @@ function run(THREE, X) {
   /* ---------- particles ---------- */
   const puffTex = canvasTex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,.8)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
   const puffs = [];
-  for (let i = 0; i < 24; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: puffTex, color: 0xaab4c4, transparent: true, opacity: 0, depthWrite: false }));
+  for (let i = 0; i < 24; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: puffTex, color: 0x8a94a4, transparent: true, opacity: 0, depthWrite: false }));
     s.userData = { life: 0 }; scene.add(s); puffs.push(s); }
   function puff(n = 6) { let k = 0; for (const s of puffs) { if (s.userData.life <= 0 && k < n) { k++;
     s.userData = { life: 1, vx: (Math.random() - .5) * .3, vy: .6 + Math.random() * .5 };
@@ -478,7 +483,7 @@ function run(THREE, X) {
   const dustN = 160, dustG = new T.BufferGeometry(), dp = new Float32Array(dustN * 3);
   for (let i = 0; i < dustN; i++) { dp[i * 3] = (Math.random() - .5) * 12; dp[i * 3 + 1] = Math.random() * 5; dp[i * 3 + 2] = (Math.random() - .5) * 5; }
   dustG.setAttribute("position", new T.BufferAttribute(dp, 3));
-  scene.add(new T.Points(dustG, new T.PointsMaterial({ size: .025, color: 0xbfdfff, transparent: true, opacity: .35, depthWrite: false, blending: T.AdditiveBlending })));
+  scene.add(new T.Points(dustG, new T.PointsMaterial({ size: .02, color: 0xbfdfff, transparent: true, opacity: .2, depthWrite: false, blending: T.AdditiveBlending })));
 
   /* ---------- one unique object per game ---------- */
   const add = (g, o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); g.add(o); return o; };
@@ -627,7 +632,7 @@ function run(THREE, X) {
   /* ---------- camera + post ---------- */
   const composer = new X.EffectComposer(renderer);
   composer.addPass(new X.RenderPass(scene, camera));
-  const bloom = new X.UnrealBloomPass(new T.Vector2(256, 256), .7, .45, .86);
+  const bloom = new X.UnrealBloomPass(new T.Vector2(256, 256), .3, .12, .92);
   composer.addPass(bloom); composer.addPass(new X.OutputPass());
   let narrow = false;
   function resize() {
@@ -652,7 +657,7 @@ function run(THREE, X) {
     if (fs.busy) {
       fs.t += dt; const p = Math.min(1, fs.t / prodTime);
       shell.position.set(Math.sin(time * 70) * .012, Math.sin(time * 53) * .006, 0);
-      mouthMat.emissive.set(fs.color); mouthMat.emissiveIntensity = .2 + p * 1.6; mouthLight.color.set(fs.color); mouthLight.intensity = 1.5 + p * 6;
+      mouthMat.emissive.set(fs.color); mouthMat.emissiveIntensity = .15 + p * .9; mouthLight.color.set(fs.color); mouthLight.intensity = 1.5 + p * 6;
       rimMat.emissive.set(fs.color); ventMat.emissiveIntensity = .3 + p * 3; beaconMat.emissiveIntensity = 3;
       if (Math.floor(fs.t * 15) !== Math.floor((fs.t - dt) * 15)) drawScreen(fs.g.title, p, fs.color, "FABRICATING");
       if (p >= 1) { fs.busy = false; spawn(fs.g); PG.sfx.clunk(); puff(5); }
@@ -711,7 +716,7 @@ function run(THREE, X) {
     } else if (launchT < 0) { itemLight.intensity *= .9; ring.material.opacity *= .9; scanMat.opacity *= .85; beam.material.opacity *= .85; }
 
     for (const s of puffs) if (s.userData.life > 0) { const u = s.userData; u.life -= dt * .7;
-      s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.scale.setScalar(.3 + (1 - u.life) * 1.1); s.material.opacity = Math.max(0, u.life) * .35; }
+      s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.scale.setScalar(.3 + (1 - u.life) * 1.1); s.material.opacity = Math.max(0, u.life) * .22; }
     const a = dustG.attributes.position.array;
     for (let i = 1; i < a.length; i += 3) { a[i] += dt * .05; if (a[i] > 5) a[i] = 0; }
     dustG.attributes.position.needsUpdate = true;

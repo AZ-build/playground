@@ -8,3 +8,4 @@
 - Each game's 3D object is a builder in `index.html` keyed by its `icon` in games.js. A new game can reuse an icon, use `spark`, or get its own builder.
 - The menu must keep working if the 3D scene fails to load.
 - Adrian isn't a coder: anything he has to do himself needs plain click-by-click steps.
+- Back button: every game link from the hub gets `?from=playground`. Games include `<script src="https://az-build.github.io/playground/back.js" defer></script>` before `</body>`, which shows a small draggable "back to Playground" button only for players who came from the hub. Add that line to every new game (and bump the game's service-worker cache name if it has one).
