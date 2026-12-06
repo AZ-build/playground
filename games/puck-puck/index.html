@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050507">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Puck Puck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Tilt+Neon&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade, punchy, a late-night test lab
+   IDEA: a polished concrete rink inside the Bounce Lab, two steel skaters on your thumbs
+   PICTURE: the rink itself, full screen, neon goal mouths, a heavy black puck with a trail
+   COLOUR and TYPE: void black, concrete grey, cyan (you) vs magenta (bots), amber for hot shots; Tilt Neon + Chakra Petch
+   LAYOUT: game fills the screen, thin score bar on top, menus as glass cards over the rink */
+:root{--void:#050507;--panel:#0b0c10;--raised:#15171d;--ink:#e8f1ff;--soft:#a9b4c6;--muted:#677285;--cy:#3ef6ff;--mg:#ff3fb4;--am:#ffc23a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--void);color:var(--ink);overflow:hidden;overscroll-behavior:none;
+  font:16px/1.45 "Chakra Petch",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.neon{font-family:"Tilt Neon","Chakra Petch",sans-serif;color:#fff;
+  text-shadow:0 0 2px #fff,0 0 8px var(--n,var(--cy)),0 0 18px var(--n,var(--cy)),0 0 38px var(--n,var(--cy))}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 0;display:flex;justify-content:center;align-items:center;gap:10px;pointer-events:none;z-index:2}
+.sc{display:flex;align-items:center;gap:8px;background:rgba(11,12,16,.78);border:1px solid #232733;border-radius:12px;padding:4px 12px;backdrop-filter:blur(6px)}
+.sc b{font:600 13px "Chakra Petch";letter-spacing:.04em;color:var(--soft)}
+.sc .n{font:30px/1 "Tilt Neon";min-width:22px;text-align:center}
+.sc .n.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(1.9)}100%{transform:scale(1)}}
+#clock{font:600 18px "Chakra Petch";color:var(--ink);min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+#clock.ot{color:var(--am)}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;width:44px;height:44px;border-radius:12px;border:1px solid #232733;background:rgba(11,12,16,.78);z-index:3;display:grid;place-items:center;color:var(--soft);cursor:pointer}
+#pauseBtn svg{width:18px;height:18px;fill:currentColor}
+#banner{position:fixed;left:0;right:0;top:42%;text-align:center;pointer-events:none;z-index:2;font-size:clamp(54px,16vw,120px);opacity:0;transform:scale(.6);transition:opacity .18s,transform .25s cubic-bezier(.2,1.6,.4,1)}
+#banner.on{opacity:1;transform:scale(1)}
+#banner small{display:block;font:600 16px "Chakra Petch";letter-spacing:.06em;color:var(--soft);text-shadow:none;margin-top:6px}
+.ov{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px);background:radial-gradient(ellipse at 50% 40%,rgba(5,5,7,.55),rgba(5,5,7,.92))}
+.ov.on{display:flex}
+.card{width:min(380px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,rgba(21,23,29,.94),rgba(11,12,16,.96));border:1px solid #262b37;border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.card h1{margin:4px 0 2px;font-size:58px;line-height:1.05;font-weight:400}
+.card h2{margin:0 0 14px;font-size:36px;line-height:1.05;font-weight:400}
+.tag{color:var(--soft);margin:0 0 20px}
+.btn{display:block;width:100%;min-height:50px;margin:10px 0 0;border-radius:14px;border:1px solid #2b3140;background:var(--raised);color:var(--ink);font:600 17px "Chakra Petch";cursor:pointer}
+.btn.go{background:linear-gradient(180deg,#43f7ff,#17b9c7);color:#03181b;border:0;box-shadow:0 0 22px rgba(62,246,255,.35)}
+.btn:active{transform:scale(.98)}
+.seg{display:flex;gap:6px;background:var(--panel);border:1px solid #222631;border-radius:14px;padding:4px;margin-top:6px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--soft);font:600 14px "Chakra Petch";cursor:pointer}
+.seg button.on{background:#232837;color:#fff;box-shadow:inset 0 0 0 1px var(--cy)}
+.lbl{display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:var(--soft);font-size:14px;text-align:left}
+.how{text-align:left;color:var(--soft);padding-left:20px;margin:0 0 6px}
+.how li{margin:8px 0}.how b{color:var(--ink)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
+.stats div{background:var(--panel);border:1px solid #20242e;border-radius:12px;padding:8px}
+.stats b{display:block;font:24px "Tilt Neon";color:#fff}.stats span{font-size:13px;color:var(--muted)}
+.foot{font-size:13px;color:var(--muted);margin-top:14px}
+#rot{display:none}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="sc"><b>YOU</b><span class="n neon" id="s0" style="--n:var(--cy)">0</span></div>
+  <div id="clock">3:00</div>
+  <div class="sc"><span class="n neon" id="s1" style="--n:var(--mg)">0</span><b>BOTS</b></div>
+</div>
+<button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+<div id="banner" class="neon"></div>
+
+<div class="ov on" id="titleOv"><div class="card">
+  <h1 class="neon" style="--n:var(--cy)">Puck Puck</h1>
+  <p class="tag">Two thumbs. Two skaters. One heavy puck.</p>
+  <button class="btn go" data-act="play">Play</button>
+  <div class="lbl">Bots</div>
+  <div class="seg" data-set="diff"><button data-v="0">Chill</button><button data-v="1">Normal</button><button data-v="2">Tough</button></div>
+  <div class="lbl">Game speed</div>
+  <div class="seg" data-set="pace"><button data-v="0.65">Slow</button><button data-v="0.78">Normal</button><button data-v="1">Fast</button></div>
+  <div class="lbl">Team size</div>
+  <div class="seg" data-set="size"><button data-v="2">2 v 2</button><button data-v="3">3 v 3</button><button data-v="4">4 v 4</button></div>
+  <div class="lbl">Match</div>
+  <div class="seg" data-set="len"><button data-v="120">2 min</button><button data-v="180">3 min</button><button data-v="300">5 min</button></div>
+  <button class="btn" data-act="how">How to play</button>
+  <button class="btn" data-act="settings">Sound and vibration</button>
+  <p class="foot" id="bestLine"></p>
+</div></div>
+
+<div class="ov" id="howOv"><div class="card">
+  <h2 class="neon" style="--n:var(--am)">How to play</h2>
+  <ul class="how">
+    <li><b>Thumb on a skater.</b> Your two glowing cyan skaters follow your thumbs. Grab one with each thumb.</li>
+    <li><b>Swipe through the puck to shoot.</b> The faster you swipe, the harder the shot.</li>
+    <li><b>Ease into it to carry.</b> Move gently and the puck rides along in front of you.</li>
+    <li><b>Let go and they glide.</b> In 3 v 3 and 4 v 4 your goalie (and defender) play on their own.</li>
+    <li>Score more than the bots before the clock runs out. Tied? Next goal wins.</li>
+  </ul>
+  <button class="btn go" data-act="back">Got it</button>
+</div></div>
+
+<div class="ov" id="setOv"><div class="card">
+  <h2 class="neon" style="--n:var(--cy)">Settings</h2>
+  <div class="lbl">Sound</div><div class="seg" data-set="sound"><button data-v="1">On</button><button data-v="0">Off</button></div>
+  <div class="lbl">Vibration (Android)</div><div class="seg" data-set="vibe"><button data-v="1">On</button><button data-v="0">Off</button></div>
+  <div class="lbl">Skater sits</div><div class="seg" data-set="grip"><button data-v="1">Above thumb</button><button data-v="0">Under thumb</button></div>
+  <div class="lbl">Skater speed</div><div class="seg" data-set="snap"><button data-v="0">Smooth</button><button data-v="1">Snappy</button></div>
+  <button class="btn go" data-act="back">Done</button>
+</div></div>
+
+<div class="ov" id="pauseOv"><div class="card">
+  <h2 class="neon" style="--n:var(--cy)">Paused</h2>
+  <button class="btn go" data-act="resume">Resume</button>
+  <button class="btn" data-act="restart">Restart</button>
+  <button class="btn" data-act="how">How to play</button>
+  <button class="btn" data-act="settings">Settings</button>
+  <button class="btn" data-act="menu">Main menu</button>
+</div></div>
+
+<div class="ov" id="overOv"><div class="card">
+  <h2 class="neon" id="overTitle" style="--n:var(--cy)">You win</h2>
+  <p class="tag" id="overScore"></p>
+  <div class="stats" id="overStats"></div>
+  <button class="btn go" data-act="play">Play again</button>
+  <button class="btn" data-act="menu">Main menu</button>
+</div></div>
+
+<script>
+{
+// ============================================================ tuning
+const CFG = {
+  W: 18, L: 32, CR: 4.2, GW: 6.2, GD: 2.3, postR: .3,      // rink (world units)
+  R: 1.12, PR: .72,                                          // skater and puck radius
+  // your skaters chase your thumb
+  holdK: 22, holdMax: 38, holdAcc: 300,
+  glide: 1.6,                                                // skaters you let go of slow down this fast
+  // the puck: heavy, slidey
+  puckDrag: .2, puckFric: .7, puckMax: 62, puckWallE: .72, playerMass: 3.2, hitE: .55,
+  carry: true, carryReach: .7, carryRel: 10, carryPull: 40, carryMatch: 7,
+  // bots
+  aiK: 7, aiAcc: 170, aiSpeed: [19, 24.5, 29.5], aiThink: [.2, .12, .07], mateSpeed: 25,
+};
+const { GD, R, PR } = CFG;
+// rink size per team size: fewer skaters = a smaller rink, so everything shows up bigger
+const RINKS = { 2: { W: 13.5, L: 23, GW: 5.2, CR: 3.6 }, 3: { W: 15.5, L: 27.5, GW: 5.8, CR: 3.9 }, 4: { W: CFG.W, L: CFG.L, GW: CFG.GW, CR: CFG.CR } };
+let W, L, CR, GW, HW, HL;
+function applyRink(n) { ({ W, L, GW, CR } = RINKS[n] || RINKS[2]); HW = W / 2; HL = L / 2; }
+const TEAM_COL = ['#3ef6ff', '#ff3fb4'];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const AUTO = Q.has('auto');
+let demoMode = false;
+
+// ============================================================ settings
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const SET = Object.assign({ diff: 1, len: 180, sound: 1, vibe: 1, snap: 1, size: 2, pace: 0.78, grip: 1 }, store.get('puckpuck-settings', {}));
+applyRink(SET.size);
+const buzz = p => { if (!SET.vibe || mode !== 'play') return; try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+
+// ============================================================ canvas + view
+const cv = $('c'), ctx = cv.getContext('2d');
+let dpr = 1, VW = 0, VH = 0;
+const view = { s: 20, ox: 0, oy: 0, rot: false };
+let floor = null, sprites = {};
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  VW = innerWidth; VH = innerHeight;
+  cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
+  const top = 58 + safeTop(), pad = 8;
+  const aw = VW - pad * 2, ah = VH - top - pad - safeBottom();
+  const fw = W + 1.6, fl = L + GD * 2 + 1.2;
+  const sP = Math.min(aw / fw, ah / fl), sL = Math.min(aw / fl, ah / fw);
+  view.rot = sL > sP * 1.08;
+  view.s = view.rot ? sL : sP;
+  view.ox = VW / 2; view.oy = top + ah / 2;
+  buildFloor(); buildSprites();
+}
+const probe = document.createElement('div');
+probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+document.body.append(probe);
+const safeTop = () => parseFloat(getComputedStyle(probe).paddingTop) || 0;
+const safeBottom = () => parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+function worldTf(c, k = dpr, sx = 0, sy = 0) {
+  const s = view.s * k, ox = (view.ox + sx) * k, oy = (view.oy + sy) * k;
+  if (view.rot) c.setTransform(0, s, -s, 0, ox, oy); else c.setTransform(s, 0, 0, s, ox, oy);
+}
+function toWorld(X, Y) {
+  const s = view.s;
+  return view.rot ? { x: (Y - view.oy) / s, y: -(X - view.ox) / s } : { x: (X - view.ox) / s, y: (Y - view.oy) / s };
+}
+function toScreen(x, y) {
+  const s = view.s;
+  return view.rot ? { X: view.ox - y * s, Y: view.oy + x * s } : { X: view.ox + x * s, Y: view.oy + y * s };
+}
+function rinkPath(c, grow = 0) {
+  const hw = HW + grow, hl = HL + grow, r = CR + grow;
+  c.beginPath();
+  c.moveTo(-hw + r, -hl); c.lineTo(hw - r, -hl); c.arc(hw - r, -hl + r, r, -Math.PI / 2, 0);
+  c.lineTo(hw, hl - r); c.arc(hw - r, hl - r, r, 0, Math.PI / 2);
+  c.lineTo(-hw + r, hl); c.arc(-hw + r, hl - r, r, Math.PI / 2, Math.PI);
+  c.lineTo(-hw, -hl + r); c.arc(-hw + r, -hl + r, r, Math.PI, Math.PI * 1.5); c.closePath();
+}
+function buildFloor() {
+  floor = document.createElement('canvas'); floor.width = cv.width; floor.height = cv.height;
+  const c = floor.getContext('2d');
+  // room
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const g0 = c.createRadialGradient(cv.width / 2, cv.height / 2, 0, cv.width / 2, cv.height / 2, Math.max(cv.width, cv.height) * .7);
+  g0.addColorStop(0, '#10131a'); g0.addColorStop(1, '#040406');
+  c.fillStyle = g0; c.fillRect(0, 0, cv.width, cv.height);
+  worldTf(c);
+  // steel dasher boards
+  rinkPath(c, .75); const gb = c.createLinearGradient(-HW, -HL, HW, HL);
+  gb.addColorStop(0, '#5d6573'); gb.addColorStop(.5, '#2a2f38'); gb.addColorStop(1, '#4b525e');
+  c.fillStyle = gb; c.fill();
+  rinkPath(c, .75); c.lineWidth = .08; c.strokeStyle = 'rgba(255,255,255,.25)'; c.stroke();
+  // goal recesses (nets sit behind the end boards)
+  for (const s of [-1, 1]) { c.fillStyle = '#07080b'; c.fillRect(-GW / 2 - .15, s > 0 ? HL - .1 : -HL - GD - .05, GW + .3, GD + .15); }
+  // polished concrete
+  rinkPath(c); c.save(); c.clip();
+  const gf = c.createLinearGradient(0, -HL, 0, HL);
+  gf.addColorStop(0, '#191b22'); gf.addColorStop(.5, '#20232b'); gf.addColorStop(1, '#191c22');
+  c.fillStyle = gf; c.fillRect(-HW, -HL, W, L);
+  // aggregate speckle
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd(-HW, HW), y = rnd(-HL, HL), r = rnd(.015, .07), l = Math.random();
+    c.fillStyle = l < .5 ? `rgba(0,0,0,${rnd(.15, .4)})` : `rgba(200,215,235,${rnd(.04, .12)})`;
+    c.fillRect(x, y, r, r);
+  }
+  // soft overhead light pools
+  for (const [x, y] of [[0, -HL * .55], [0, 0], [0, HL * .55]]) {
+    const gl = c.createRadialGradient(x, y, 0, x, y, 9); gl.addColorStop(0, 'rgba(190,215,255,.07)'); gl.addColorStop(1, 'rgba(190,215,255,0)');
+    c.fillStyle = gl; c.fillRect(-HW, y - 9, W, 18);
+  }
+  // saw-cut seams
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = .05;
+  for (let y = -HL + 4; y < HL; y += 4) { c.beginPath(); c.moveTo(-HW, y); c.lineTo(HW, y); c.stroke(); }
+  c.beginPath(); c.moveTo(-HW / 2, -HL); c.lineTo(-HW / 2, HL); c.moveTo(HW / 2, -HL); c.lineTo(HW / 2, HL); c.stroke();
+  // markings
+  const paint = (col, a) => { c.strokeStyle = col; c.globalAlpha = a; };
+  c.lineWidth = .14; paint('#e8f1ff', .22);
+  c.beginPath(); c.moveTo(-HW, 0); c.lineTo(HW, 0); c.stroke();
+  c.beginPath(); c.arc(0, 0, 3.4, 0, Math.PI * 2); c.stroke();
+  c.globalAlpha = .35; c.fillStyle = '#e8f1ff'; c.beginPath(); c.arc(0, 0, .28, 0, Math.PI * 2); c.fill();
+  for (const s of [-1, 1]) {
+    const col = TEAM_COL[s > 0 ? 0 : 1];
+    // zone line
+    paint(col, .28); c.lineWidth = .12; c.beginPath(); c.moveTo(-HW, s * HL * .38); c.lineTo(HW, s * HL * .38); c.stroke();
+    // crease
+    c.globalAlpha = .16; c.fillStyle = col; c.beginPath(); c.arc(0, s * HL, 3, s > 0 ? Math.PI : 0, s > 0 ? Math.PI * 2 : Math.PI); c.fill();
+    paint(col, .6); c.lineWidth = .1; c.beginPath(); c.arc(0, s * HL, 3, s > 0 ? Math.PI : 0, s > 0 ? Math.PI * 2 : Math.PI); c.stroke();
+    // faceoff dots
+    c.globalAlpha = .3; c.fillStyle = col;
+    for (const x of [-HW * .55, HW * .55]) { c.beginPath(); c.arc(x, s * HL * .66, .26, 0, Math.PI * 2); c.fill(); paint(col, .22); c.beginPath(); c.arc(x, s * HL * .66, 2.2, 0, Math.PI * 2); c.stroke(); }
+    // goal line glow
+    c.globalAlpha = 1; c.shadowColor = col; c.shadowBlur = 14 * dpr; paint(col, .9); c.lineWidth = .1;
+    c.beginPath(); c.moveTo(-GW / 2, s * HL); c.lineTo(GW / 2, s * HL); c.stroke(); c.shadowBlur = 0;
+  }
+  c.globalAlpha = 1;
+  // board shadow onto the floor
+  c.lineWidth = 1.2; c.strokeStyle = 'rgba(0,0,0,.45)'; rinkPath(c, .45); c.stroke();
+  c.restore();
+  // neon tube along the top of the boards
+  c.lineWidth = .09; c.shadowBlur = 10 * dpr;
+  for (const s of [-1, 1]) {
+    c.save(); c.beginPath(); c.rect(-HW - 2, s > 0 ? 0 : -HL - 2, W + 4, HL + 2); c.clip();
+    c.strokeStyle = s > 0 ? 'rgba(62,246,255,.75)' : 'rgba(255,63,180,.75)'; c.shadowColor = s > 0 ? '#3ef6ff' : '#ff3fb4';
+    rinkPath(c, .38); c.stroke(); c.restore();
+  }
+  c.shadowBlur = 0;
+}
+function sprite(size, draw) {
+  const u = view.s * dpr, px = Math.ceil(size * 2 * u) + 2, cnv = document.createElement('canvas');
+  cnv.width = cnv.height = px; const c = cnv.getContext('2d');
+  c.translate(px / 2, px / 2); c.scale(u, u); draw(c); cnv.size = size; return cnv;
+}
+function buildSprites() {
+  const skater = (col, goalie, human) => sprite(R * 1.7, c => {
+    const gl = c.createRadialGradient(0, 0, R * .8, 0, 0, R * 1.65); gl.addColorStop(0, col + (human ? '66' : '40')); gl.addColorStop(1, col + '00');
+    c.fillStyle = gl; c.beginPath(); c.arc(0, 0, R * 1.65, 0, Math.PI * 2); c.fill();
+    const gb = c.createRadialGradient(-R * .35, -R * .4, R * .05, 0, 0, R);
+    gb.addColorStop(0, '#f2f6fc'); gb.addColorStop(.35, '#a7b1c0'); gb.addColorStop(.8, '#3c4451'); gb.addColorStop(1, '#1b1f26');
+    c.fillStyle = gb; c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fill();
+    c.lineWidth = .2; c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 8 * dpr;
+    c.beginPath(); c.arc(0, 0, R * .8, 0, Math.PI * 2); c.stroke(); c.shadowBlur = 0;
+    if (human) { c.lineWidth = .06; c.strokeStyle = '#fff'; c.beginPath(); c.arc(0, 0, R * .8, 0, Math.PI * 2); c.stroke(); }
+    // helmet + visor (front is +x)
+    c.fillStyle = '#11141a';
+    if (goalie) { c.beginPath(); c.roundRect(-R * .45, -R * .5, R * .9, R * 1, R * .2); c.fill(); c.fillStyle = col; c.globalAlpha = .55; c.fillRect(R * .2, -R * .66, R * .22, R * 1.32); c.globalAlpha = 1; }
+    else { c.beginPath(); c.arc(0, 0, R * .48, 0, Math.PI * 2); c.fill(); }
+    c.lineWidth = .16; c.strokeStyle = col; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, R * .44, -.75, .75); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-R * .12, -R * .18, R * .16, R * .08, -.6, 0, Math.PI * 2); c.fill();
+  });
+  sprites = {
+    p0: skater(TEAM_COL[0], false, false), p0h: skater(TEAM_COL[0], false, true), g0: skater(TEAM_COL[0], true, false),
+    p1: skater(TEAM_COL[1], false, false), g1: skater(TEAM_COL[1], true, false),
+    puck: sprite(PR * 1.1, c => {
+      const g = c.createRadialGradient(-PR * .3, -PR * .3, 0, 0, 0, PR);
+      g.addColorStop(0, '#4a505c'); g.addColorStop(.6, '#16191f'); g.addColorStop(1, '#07080a');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, PR, 0, Math.PI * 2); c.fill();
+      c.lineWidth = .07; c.strokeStyle = '#6d7583'; c.stroke();
+      c.lineWidth = .05; c.strokeStyle = 'rgba(255,194,58,.7)'; c.beginPath(); c.arc(0, 0, PR * .55, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = 'rgba(255,194,58,.9)'; c.beginPath(); c.arc(PR * .55, 0, .09, 0, Math.PI * 2); c.fill();
+    }),
+  };
+}
+function drawSprite(sp, x, y, ang, sc = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sc, sc);
+  ctx.drawImage(sp, -sp.size, -sp.size, sp.size * 2, sp.size * 2); ctx.restore();
+}
+
+// ============================================================ entities
+const mk = (team, role, hx, hy, human) => ({ team, role, home: { x: hx, y: hy }, p: { x: hx, y: hy }, v: { x: 0, y: 0 }, tgt: { x: hx, y: hy },
+  human, held: null, off: { x: 0, y: 0 }, face: team ? Math.PI / 2 : -Math.PI / 2, glow: 0, idle: 0, ai: { t: 0, tx: hx, ty: hy, urg: 0, aim: 0 } });
+let players = [], humans = [], builtSize = 0;
+// 2v2: your two skaters vs a bot defender + forward. 3v3 adds goalies. 4v4 adds a defender for you and a second bot forward.
+function setupTeams() {
+  const n = SET.size, fx = W * .23, fy = HL * .22;
+  applyRink(n);
+  players = [mk(0, 'F', -fx, fy, true), mk(0, 'F', fx, fy, true)];
+  if (n >= 3) players.push(mk(0, 'G', 0, HL - 1.9, false));
+  if (n >= 4) players.push(mk(0, 'D', 0, HL * .5, false));
+  players.push(mk(1, 'D', 0, -HL * .5, false), mk(1, 'F', fx, -fy, false));
+  if (n >= 3) players.push(mk(1, 'G', 0, -HL + 1.9, false));
+  if (n >= 4) players.push(mk(1, 'F', -fx, -fy, false));
+  humans = players.filter(p => p.human);
+  builtSize = n;
+}
+setupTeams();
+const puck = { p: { x: 0, y: 0 }, v: { x: 0, y: 0 }, ang: 0, spin: 0, trail: [], heat: 0, last: null, lastT: 9, inNet: 0 };
+const aiDriven = pl => !pl.human || AUTO || demoMode;
+
+// ============================================================ game state
+let mode = 'title';
+const S = { phase: 'faceoff', t: 0, clock: 180, ot: false, score: [0, 0], hitstop: 0, slow: 1, slowT: 0, shake: 0,
+  shots: 0, fastest: 0, touches: 0, steals: 0, saves: 0, best: store.get('puckpuck-best', null), net: [0, 0], netX: [0, 0] };
+const parts = [];
+
+// ============================================================ sound
+let ac = null, master = null, noiseBuf = null, scrapeGain = null, scrapeF = null;
+function audio() {
+  if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = SET.sound ? .6 : 0; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const room = ac.createBufferSource(); room.buffer = noiseBuf; room.loop = true;
+    const rf = ac.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 240;
+    const rg = ac.createGain(); rg.gain.value = .03; room.connect(rf); rf.connect(rg); rg.connect(master); room.start();
+    const sc = ac.createBufferSource(); sc.buffer = noiseBuf; sc.loop = true;
+    scrapeF = ac.createBiquadFilter(); scrapeF.type = 'bandpass'; scrapeF.frequency.value = 900; scrapeF.Q.value = .9;
+    scrapeGain = ac.createGain(); scrapeGain.gain.value = 0; sc.connect(scrapeF); scrapeF.connect(scrapeGain); scrapeGain.connect(master); sc.start();
+  } catch { ac = null; }
+}
+function env(g, t, a, peak, dec) { g.gain.setValueAtTime(1e-4, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(1e-4, t + a + dec); }
+function tone(freq, type, vol, dur, slide = 0, delay = 0) {
+  if (!ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(25, freq * slide), t + dur);
+  env(g, t, .005, vol, dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(vol, dur, freq = 1200, q = .8, type = 'bandpass', delay = 0) {
+  if (!ac) return; const t = ac.currentTime + delay, s = ac.createBufferSource(); s.buffer = noiseBuf;
+  const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = ac.createGain(); env(g, t, .003, vol, dur); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
+}
+let sndGap = 0, stuckT = 0, backoff = 0;
+const jam = { x: 0, y: 0, t: 0 };
+const sfx = {
+  hit(j) { const e = clamp(j / 40, 0, 1); if (e < .05) return; noise(.12 + e * .45, .06 + e * .05, 2600 - e * 900, 1.2); tone(320 - e * 120, 'triangle', .08 + e * .25, .09, .6); if (e > .55) tone(70, 'sine', .4 * e, .25, .5); },
+  board(j) { const e = clamp(j / 40, 0, 1); if (e < .08) return; noise(.1 + e * .4, .22, 180 + e * 200, .6, 'lowpass'); tone(95 + e * 30, 'sine', .1 + e * .3, .25, .6); noise(.05 * e, .3, 3200, 2); },
+  post() { tone(880, 'triangle', .22, 1, .99); tone(1320, 'sine', .12, .8, .99); noise(.2, .08, 4500, 2); },
+  bump(j) { const e = clamp(j / 30, 0, 1); if (e < .15) return; tone(110, 'sine', .1 + e * .2, .14, .6); noise(.05 + e * .1, .08, 500, .8); },
+  goal(mine) {
+    noise(.35, 2.2, 900, .3); noise(.2, 2.6, 1600, .4, 'bandpass', .15);
+    [220, 277, 330].forEach(f => tone(f, 'sawtooth', .07, 1.1, 1.002));
+    if (mine) [0, 4, 7, 12, 16].forEach((n, i) => tone(392 * Math.pow(2, n / 12), 'triangle', .16, .5, 0, .1 + i * .07));
+    else [7, 3, 0].forEach((n, i) => tone(262 * Math.pow(2, n / 12), 'triangle', .1, .45, .9, .1 + i * .14));
+    tone(80, 'sine', .55, .9, .5);
+  },
+  whistle() { tone(2300, 'sine', .12, .16, 1.02); tone(2300, 'sine', .12, .3, .98, .2); },
+  tick() { tone(880, 'sine', .08, .07); },
+  go() { tone(1320, 'sine', .14, .25, 1.01); noise(.08, .15, 3000, 1); },
+  grab() { tone(520, 'sine', .05, .06, 1.4); },
+  win() { [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => tone(523 * Math.pow(2, n / 12), 'triangle', .13, .35, 0, i * .09)); },
+  lose() { [7, 3, 0, -5].forEach((n, i) => tone(220 * Math.pow(2, n / 12), 'triangle', .12, .45, 0, i * .15)); },
+};
+function setVol() { if (master) master.gain.value = SET.sound ? .6 : 0; }
+
+// ============================================================ particles
+function burst(x, y, n, col, sp, life = [.25, .6], dir = null, kind = 'spark') {
+  for (let i = 0; i < n && parts.length < 600; i++) {
+    let a = Math.random() * Math.PI * 2; if (dir) a = Math.atan2(dir.y, dir.x) + rnd(-.6, .6);
+    const s = sp * rnd(.3, 1);
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rnd(life[0], life[1]), col, kind, r: rnd(.06, .16), rot: rnd(0, 6) });
+  }
+}
+function ring(x, y, col, max = 3.5) { parts.push({ x, y, vx: 0, vy: 0, life: 0, max: .45, col, kind: 'ring', r: max }); }
+
+// ============================================================ physics
+const DT = 1 / 240;
+function bounce(o, nx, ny, e, fr = .96) {
+  o.wn = o.wn || { x: 0, y: 0, t: 0 }; o.wn.x = nx; o.wn.y = ny; o.wn.t = 3;
+  const vn = o.v.x * nx + o.v.y * ny;
+  if (vn <= 0) return 0;
+  o.v.x -= (1 + e) * vn * nx; o.v.y -= (1 + e) * vn * ny;
+  const tx = -ny, ty = nx, vt = o.v.x * tx + o.v.y * ty;
+  o.v.x -= vt * (1 - fr) * tx; o.v.y -= vt * (1 - fr) * ty;
+  return vn;
+}
+function circleOut(o, cx, cy, r, e) {
+  const dx = o.p.x - cx, dy = o.p.y - cy, d = Math.hypot(dx, dy), min = r;
+  if (d >= min || d < 1e-6) return 0;
+  const nx = dx / d, ny = dy / d; o.p.x = cx + nx * min; o.p.y = cy + ny * min;
+  return bounce(o, -nx, -ny, e, 1);
+}
+// keep a circle inside the rink (puck may enter the goal mouths and nets). returns wall impact speed
+function rink(o, r, e, isPuck) {
+  let hit = 0; const ax = Math.abs(o.p.x), ay = Math.abs(o.p.y);
+  if (isPuck && ay > HL) {           // inside a net
+    const sy = Math.sign(o.p.y), lim = GW / 2 - r;
+    if (ax > lim) { const sx = Math.sign(o.p.x); o.p.x = sx * lim; if (bounce(o, sx, 0, .15, .7)) { o.v.x *= .7; o.v.y *= .7; puck.inNet = 1; } }
+    if (ay > HL + GD - r) { o.p.y = sy * (HL + GD - r); const vn = bounce(o, 0, sy, .1, .6); if (vn) { o.v.x *= .5; o.v.y *= .5; netHit(sy, o.p.x, vn); } }
+    return 0;
+  }
+  const cx = HW - CR, cy = HL - CR;
+  if (ax > cx && ay > cy) {
+    const sx = Math.sign(o.p.x), sy = Math.sign(o.p.y), dx = o.p.x - sx * cx, dy = o.p.y - sy * cy, d = Math.hypot(dx, dy), lim = CR - r;
+    if (d > lim) { const nx = dx / d, ny = dy / d; o.p.x = sx * cx + nx * lim; o.p.y = sy * cy + ny * lim; hit = bounce(o, nx, ny, e); }
+  } else {
+    if (ax > HW - r) { const sx = Math.sign(o.p.x); o.p.x = sx * (HW - r); hit = Math.max(hit, bounce(o, sx, 0, e)); }
+    const mouth = isPuck && ax < GW / 2;
+    if (!mouth && Math.abs(o.p.y) > HL - r) { const sy = Math.sign(o.p.y); o.p.y = sy * (HL - r); hit = Math.max(hit, bounce(o, 0, sy, e)); }
+  }
+  // goal posts
+  if (Math.abs(ay - HL) < r + 1) for (const sx of [-1, 1]) {
+    const sy = Math.sign(o.p.y), vn = circleOut(o, sx * GW / 2, sy * HL, r + CFG.postR, isPuck ? .6 : .1);
+    if (vn && isPuck && vn > 3) { sfx.post(); burst(o.p.x, o.p.y, 8, '#ffffff', 10); S.shake = Math.max(S.shake, .25); }
+  }
+  return hit;
+}
+function netHit(sy, x, vn) { const k = sy > 0 ? 0 : 1; S.net[k] = Math.min(1, S.net[k] + vn / 25); S.netX[k] = x; }
+
+function stepPlayer(pl, dt) {
+  let dx, dy, max, acc;
+  if (pl.held !== null) {
+    dx = (pl.tgt.x - pl.p.x) * CFG.holdK; dy = (pl.tgt.y - pl.p.y) * CFG.holdK;
+    max = CFG.holdMax * (SET.snap ? 1 : .82); acc = CFG.holdAcc * (SET.snap ? 1 : .6);
+  } else if (aiDriven(pl) && S.phase === 'live') {
+    dx = (pl.ai.tx - pl.p.x) * CFG.aiK; dy = (pl.ai.ty - pl.p.y) * CFG.aiK;
+    max = aiSpeed(pl) * pl.ai.urg; acc = CFG.aiAcc;
+  } else { dx = 0; dy = 0; max = 0; acc = CFG.glide * Math.hypot(pl.v.x, pl.v.y) + 4; }
+  const dl = Math.hypot(dx, dy); if (dl > max) { dx = dx / dl * max; dy = dy / dl * max; }
+  let ex = dx - pl.v.x, ey = dy - pl.v.y; const el = Math.hypot(ex, ey), step = acc * dt;
+  if (el > step) { ex = ex / el * step; ey = ey / el * step; }
+  pl.v.x += ex; pl.v.y += ey;
+  pl.p.x += pl.v.x * dt; pl.p.y += pl.v.y * dt;
+  rink(pl, R, .25, false);
+}
+function aiSpeed(pl) {
+  if (pl.team === 0) return CFG.mateSpeed * (pl.role === 'G' ? .9 : 1);
+  const behind = clamp(S.score[0] - S.score[1], 0, 3) * .8;
+  return (CFG.aiSpeed[SET.diff] + behind) * (pl.role === 'G' ? .92 : 1);
+}
+function collidePlayers() {
+  for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
+    const a = players[i], b = players[j], dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, d = Math.hypot(dx, dy), min = R * 2;
+    if (d >= min || d < 1e-6) continue;
+    const nx = dx / d, ny = dy / d, pen = (min - d) / 2;
+    // a skater you're holding is planted a bit harder
+    const wa = a.held !== null ? .35 : 1, wb = b.held !== null ? .35 : 1, ws = wa + wb;
+    a.p.x -= nx * pen * 2 * wa / ws; a.p.y -= ny * pen * 2 * wa / ws; b.p.x += nx * pen * 2 * wb / ws; b.p.y += ny * pen * 2 * wb / ws;
+    const rv = (b.v.x - a.v.x) * nx + (b.v.y - a.v.y) * ny;
+    if (rv < 0) { const jj = -rv * .65; a.v.x -= nx * jj * wa / ws * 2; a.v.y -= ny * jj * wa / ws * 2; b.v.x += nx * jj * wb / ws * 2; b.v.y += ny * jj * wb / ws * 2; if (jj > 8 && sndGap <= 0) { sfx.bump(jj); sndGap = .06; } }
+  }
+}
+function stepPuck(dt) {
+  const o = puck;
+  o.v.x *= Math.exp(-CFG.puckDrag * dt); o.v.y *= Math.exp(-CFG.puckDrag * dt);
+  let sp = Math.hypot(o.v.x, o.v.y);
+  if (sp > 0) { const ns = Math.max(0, sp - CFG.puckFric * dt); o.v.x *= ns / sp; o.v.y *= ns / sp; sp = ns; }
+  if (sp > CFG.puckMax) { o.v.x *= CFG.puckMax / sp; o.v.y *= CFG.puckMax / sp; }
+  o.p.x += o.v.x * dt; o.p.y += o.v.y * dt;
+  const hit = rink(o, PR, CFG.puckWallE, true);
+  if (hit > 4 && sndGap <= 0) { sfx.board(hit); sndGap = .05; if (hit > 22) { burst(o.p.x, o.p.y, 6, '#cfe9ff', 9); S.shake = Math.max(S.shake, .18); } }
+  for (const pl of players) hitPuck(pl, dt);
+  rink(o, PR, CFG.puckWallE, true);
+  // puck pinned against the boards: shove the skater back and squirt the puck out sideways along the boards
+  const wn = o.wn && o.wn.t > 0 ? o.wn : null;
+  for (const pl of players) {
+    const dx = o.p.x - pl.p.x, dy = o.p.y - pl.p.y, d = Math.hypot(dx, dy), min = R + PR;
+    if (d < min && d > 1e-6) {
+      const pen = min - d, nx = dx / d, ny = dy / d; pl.p.x -= nx * pen; pl.p.y -= ny * pen;
+      if (wn) {
+        let sx = nx - (nx * wn.x + ny * wn.y) * wn.x, sy = ny - (nx * wn.x + ny * wn.y) * wn.y, sl = Math.hypot(sx, sy);
+        if (sl < .15) { const r = Math.random() < .5 ? 1 : -1; sx = -wn.y * r; sy = wn.x * r; sl = 1; }
+        const k = Math.min(8, pen * 120 + 2);
+        o.v.x += sx / sl * k; o.v.y += sy / sl * k;
+      }
+    }
+  }
+  if (o.wn) o.wn.t--;
+  o.spin *= Math.exp(-.6 * dt); o.ang += o.spin * dt;
+}
+function hitPuck(pl, dt) {
+  const o = puck, dx = o.p.x - pl.p.x, dy = o.p.y - pl.p.y, d = Math.hypot(dx, dy), min = R + PR;
+  // soft carry: a held skater moving gently keeps the puck in front of him
+  if (CFG.carry && pl.held !== null && d < min + CFG.carryReach && d > 1e-6) {
+    const rvx = o.v.x - pl.v.x, rvy = o.v.y - pl.v.y, rel = Math.hypot(rvx, rvy), ps = Math.hypot(pl.v.x, pl.v.y);
+    if (rel < CFG.carryRel && ps > 1.5) {
+      const fx = pl.p.x + pl.v.x / ps * (min + .02), fy = pl.p.y + pl.v.y / ps * (min + .02);
+      // only pull it round to the front if it's already on the front half
+      if ((dx * pl.v.x + dy * pl.v.y) / (d * ps) > .1) {
+        o.v.x += (fx - o.p.x) * CFG.carryPull * dt - rvx * CFG.carryMatch * dt;
+        o.v.y += (fy - o.p.y) * CFG.carryPull * dt - rvy * CFG.carryMatch * dt;
+      }
+    }
+  }
+  if (d >= min || d < 1e-6) return;
+  const nx = dx / d, ny = dy / d;
+  o.p.x = pl.p.x + nx * min; o.p.y = pl.p.y + ny * min;
+  const rv = (o.v.x - pl.v.x) * nx + (o.v.y - pl.v.y) * ny;
+  if (rv >= 0) return;
+  const e = CFG.hitE * clamp((-rv - 5) / 16, 0, 1);    // soft touches push, hard ones fire
+  const m = CFG.playerMass, j = -(1 + e) * rv / (1 + 1 / m);
+  o.v.x += nx * j; o.v.y += ny * j;
+  pl.v.x -= nx * j / m; pl.v.y -= ny * j / m;
+  // spin from a glancing hit
+  o.spin += ((pl.v.x * -ny + pl.v.y * nx)) * .8;
+  touched(pl, j);
+}
+function touched(pl, j) {
+  const o = puck, prev = o.last;
+  if (pl.team === 0 && prev && prev.team === 1 && o.lastT < 1.2) S.steals++;
+  o.last = pl; o.lastT = 0;
+  pl.glow = Math.min(1, pl.glow + j / 30);
+  if (j > 2 && sndGap <= 0) { sfx.hit(j); sndGap = .05; }
+  const sp = Math.hypot(o.v.x, o.v.y);
+  if (j > 24) {
+    S.hitstop = Math.min(.06, j / 900); S.shake = Math.max(S.shake, j / 110);
+    o.heat = 1; burst(o.p.x, o.p.y, 14, '#ffc23a', sp * .45, [.15, .4], o.v); ring(o.p.x, o.p.y, '#ffc23a', 2.6);
+    if (pl.team === 0 && pl.human) buzz(18);
+  } else if (j > 10) burst(o.p.x, o.p.y, 5, TEAM_COL[pl.team], 8, [.15, .35]);
+  if (pl.team === 0) {
+    S.touches++;
+    const kmh = Math.round(sp * 3.6 * .75);
+    if (pl.human && onTarget(-1)) { S.shots++; if (kmh > S.fastest) S.fastest = kmh; }
+  }
+  if (pl.team === 0 && pl.role === 'G' && j > 4) S.saves++;
+}
+// is the puck heading into the goal at y = s*HL?
+function onTarget(s) {
+  const o = puck; if (o.v.y * s <= 3) return false;
+  const t = (s * HL - o.p.y) / o.v.y; if (t < 0 || t > 2) return false;
+  let x = o.p.x + o.v.x * t;
+  // fold off the side boards once
+  if (x > HW) x = 2 * HW - x; if (x < -HW) x = -2 * HW - x;
+  return Math.abs(x) < GW / 2;
+}
+
+// ============================================================ bots
+function think(pl) {
+  const A = pl.ai, T = pl.team, og = T === 0 ? HL : -HL, sg = Math.sign(og), ag = -og;
+  const sp = aiSpeed(pl), d = Math.hypot(puck.p.x - pl.p.x, puck.p.y - pl.p.y);
+  const lead = clamp(d / sp * .8, 0, .5);
+  const px = clamp(puck.p.x + puck.v.x * lead, -HW + 1, HW - 1), py = clamp(puck.p.y + puck.v.y * lead, -HL + .8, HL - .8);
+  A.urg = 1;
+  if (pl.role === 'G') {
+    const gd = Math.hypot(puck.p.x, puck.p.y - og);
+    const slow = Math.hypot(puck.v.x, puck.v.y) < 10, inFront = puck.p.y * sg < HL - .3;
+    if (gd < 6.5 && slow && inFront && Math.abs(puck.p.x) < HW - 1) {
+      chase(pl, puck.p.x > 0 ? HW : -HW, og - sg * HL * .9, puck.p.x, puck.p.y);
+    } else {
+      let tx = puck.p.x * .45;
+      if (puck.v.y * sg > 3) { const t = (og - sg * 2 - puck.p.y) / puck.v.y; if (t > 0) tx = puck.p.x + puck.v.x * t; }
+      A.tx = clamp(tx, -GW / 2 - .1, GW / 2 + .1); A.ty = og - sg * (R + .7 + Math.abs(A.tx) * .08);
+    }
+    A.tx = clamp(A.tx, -HW + R, HW - R); if ((A.ty - og) * -sg > 7.5) A.ty = og - sg * 7.5;
+    return;
+  }
+  if (A.chaser) {
+    if (A.aimT <= 0 || A.aimT === undefined) { A.aim = rnd(-GW / 2 + .9, GW / 2 - .9); A.aimT = rnd(1.2, 2.5); }
+    // defenders deep in their own zone clear it up the boards instead of shooting
+    const deep = py * sg > HL * .35 && pl.role === 'D';
+    if (deep) chase(pl, px > 0 ? HW * .8 : -HW * .8, 0, px, py);
+    else chase(pl, A.aim, ag + sg * .2, px, py);
+    return;
+  }
+  if (pl.role === 'D') {
+    A.tx = px * .45; A.ty = og + (py - og) * .42;
+    if (A.ty * sg < 2) A.ty = sg * 2;
+    A.urg = .85;
+  } else {
+    const side = pl.home.x > 0 ? 1 : -1;
+    A.tx = clamp(-px * .35 + side * 3.5, -HW + 2, HW - 2); A.ty = clamp(py - sg * 6.5, -HL + 3, HL - 3);
+    A.urg = .75;
+  }
+}
+function chase(pl, aimX, aimY, px, py) {
+  const A = pl.ai, C = R + PR;
+  let ax = aimX - px, ay = aimY - py; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+  const rx = pl.p.x - px, ry = pl.p.y - py, along = rx * ax + ry * ay, dist = Math.hypot(rx, ry) || 1;
+  const lat = Math.abs(rx * -ay + ry * ax);
+  // puck on the boards: play it along the wall instead of crushing it into the boards
+  let wnx = 0, wny = 0;
+  const cx = HW - CR, cy = HL - CR;
+  if (Math.abs(px) > cx && Math.abs(py) > cy) { const dx = px - Math.sign(px) * cx, dy = py - Math.sign(py) * cy, dl = Math.hypot(dx, dy); if (dl > CR - C - .5) { wnx = dx / dl; wny = dy / dl; } }
+  else if (Math.abs(px) > HW - C - .5) wnx = Math.sign(px);
+  else if (Math.abs(py) > HL - C - .5 && Math.abs(px) > GW / 2) wny = Math.sign(py);
+  if ((wnx || wny) && dist < C + 6) {
+    let tx = -wny, ty = wnx; if (tx * (aimX - px) + ty * (aimY - py) < 0) { tx = -tx; ty = -ty; }
+    const bx = tx * .9 - wnx * .35, by = ty * .9 - wny * .35;
+    const lat2 = Math.abs(rx * -by + ry * bx), al2 = rx * bx + ry * by;
+    if (al2 < -C * .5 && lat2 < 1.3) { A.tx = px + bx * 8; A.ty = py + by * 8; }
+    else { A.tx = px - bx * (C + 1.6); A.ty = py - by * (C + 1.6); }
+  } else if (along > -C * .3) {
+    // wrong side of the puck: loop around it
+    const perpx = -ay, perpy = ax, side = Math.sign(rx * perpx + ry * perpy) || 1;
+    A.tx = px - ax * (C + 1) + perpx * side * (C + 1.3); A.ty = py - ay * (C + 1) + perpy * side * (C + 1.3);
+  } else if (lat < 1.1 + (-along) * .08) {
+    A.tx = px + ax * 10; A.ty = py + ay * 10;            // lined up: drive through it
+  } else {
+    A.tx = px - ax * (C + 2.4); A.ty = py - ay * (C + 2.4);
+  }
+  A.tx = clamp(A.tx, -HW + R, HW - R); A.ty = clamp(A.ty, -HL + R, HL - R);
+  // already sitting on the spot we wanted (often pinned by the boards): just go through the puck
+  if (Math.hypot(A.tx - pl.p.x, A.ty - pl.p.y) < .8 && dist < C + 3) { A.tx = clamp(px - rx / dist * 6, -HW + R, HW - R); A.ty = clamp(py - ry / dist * 6, -HL + R, HL - R); }
+}
+function stepAI(dt) {
+  for (const T of [0, 1]) {
+    const sk = players.filter(p => p.team === T && p.role !== 'G' && aiDriven(p));
+    const sg = T === 0 ? 1 : -1;
+    let best = null, bd = 1e9;
+    for (const p of sk) {
+      let d = Math.hypot(puck.p.x - p.p.x, puck.p.y - p.p.y);
+      if (p.role === 'D' && puck.p.y * sg < 0) d += 7;      // defenders stay home when the puck is up ice
+      if (p.ai.chaser) d -= 1.5;                            // don't flip-flop
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (T === 0 && !AUTO && !demoMode && best) {
+      // your defender only jumps in when the puck is in your end and he's closest
+      const hd = Math.min(...humans.map(h => Math.hypot(puck.p.x - h.p.x, puck.p.y - h.p.y)));
+      if (!(puck.p.y > HL * .05 && bd < hd - 1)) best = null;
+    }
+    for (const p of sk) p.ai.chaser = p === best;
+  }
+  const think_t = CFG.aiThink[SET.diff];
+  // a jammed puck: everyone nearby backs off for a moment so it can be won again
+  if (stuckT > 1.3 && backoff <= 0) {
+    backoff = .6; jam.t = 0; stuckT = 0;
+    const d = Math.hypot(puck.p.x, puck.p.y) || 1; puck.v.x -= puck.p.x / d * 5; puck.v.y -= puck.p.y / d * 5;
+  }
+  if (backoff > 0) backoff -= dt;
+  for (const pl of players) {
+    if (!aiDriven(pl)) continue;
+    pl.ai.t -= dt; pl.ai.aimT = (pl.ai.aimT || 0) - dt;
+    if (pl.ai.t <= 0) { think(pl); pl.ai.t = (pl.team === 1 ? think_t : .1) * rnd(.8, 1.25); }
+    if (backoff > 0) {
+      const dx = pl.p.x - puck.p.x, dy = pl.p.y - puck.p.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 4.5) { pl.ai.tx = clamp(puck.p.x + dx / d * 5 - puck.p.x / 4, -HW + R, HW - R); pl.ai.ty = clamp(puck.p.y + dy / d * 5 - puck.p.y / 4, -HL + R, HL - R); pl.ai.t = Math.max(pl.ai.t, backoff); pl.ai.urg = 1; }
+    }
+  }
+}
+
+// ============================================================ match flow
+function placeForFaceoff() {
+  for (const pl of players) { pl.p.x = pl.home.x; pl.p.y = pl.home.y; pl.v.x = pl.v.y = 0; pl.tgt.x = pl.p.x; pl.tgt.y = pl.p.y; pl.ai.chaser = false; pl.ai.t = 0; pl.face = pl.team ? Math.PI / 2 : -Math.PI / 2; }
+  Object.assign(puck, { p: { x: 0, y: 0 }, v: { x: 0, y: 0 }, trail: [], heat: 0, last: null, lastT: 9, inNet: 0, spin: 0 });
+  // keep thumbs that are still down: re-grab from where the skater now is
+  for (const pl of humans) if (pl.held !== null && !SET.grip) { const t = touches.get(pl.held); if (t) { const w = toWorld(t.X, t.Y); pl.off.x = pl.p.x - w.x; pl.off.y = pl.p.y - w.y; } }
+}
+function startPhase(ph) {
+  S.phase = ph; S.t = 0;
+  if (ph === 'faceoff') { placeForFaceoff(); banner(S.ot ? 'Next goal wins' : 'Ready', '', '#ffc23a'); sfx.whistle(); }
+  if (ph === 'live') { for (const pl of players) if (pl.team === 1) pl.ai.t = rnd(.3, .45);   // bots react a beat after Go
+    banner('Go', '', '#3ef6ff', .5); sfx.go(); buzz(10); }
+}
+function startMatch() {
+  audio();
+  if (builtSize !== SET.size) { setupTeams(); resize(); }
+  mode = 'play'; showOv(null);
+  Object.assign(S, { clock: SET.len, ot: false, score: [0, 0], shots: 0, fastest: 0, touches: 0, steals: 0, saves: 0, hitstop: 0, slow: 1, slowT: 0, shake: 0 });
+  parts.length = 0; updHud(true);
+  for (const h of humans) h.held = null;
+  touches.clear();
+  startPhase('faceoff');
+  window.BounceLab && BounceLab.start && BounceLab.start();
+}
+function scoreGoal(side) {
+  const team = side > 0 ? 1 : 0;                       // puck in the bottom net = the bots scored
+  S.score[team]++; S.phase = 'goal'; S.t = 0; S.slow = .25; S.slowT = .7; S.shake = .9;
+  const k = side > 0 ? 0 : 1; S.net[k] = 1; S.netX[k] = puck.p.x;
+  const col = TEAM_COL[team];
+  burst(puck.p.x, puck.p.y, 50, col, 22, [.4, 1.1], { x: 0, y: -side }, 'spark');
+  burst(puck.p.x, side * (HL - 1), 70, team ? '#ff3fb4' : '#3ef6ff', 16, [.8, 1.8], null, 'confetti');
+  burst(puck.p.x, side * (HL - 1), 40, '#ffc23a', 14, [.8, 1.8], null, 'confetti');
+  ring(puck.p.x, side * HL, col, 6);
+  sfx.goal(team === 0); buzz(team === 0 ? [30, 40, 60] : 40);
+  banner(team === 0 ? 'Goal!' : 'Bots score', '', col, 1.6);
+  updHud(false, team);
+  if (S.ot) S.endPending = true;
+}
+function endMatch() {
+  mode = 'over'; S.phase = 'end';
+  for (const h of humans) h.held = null; touches.clear();
+  const [a, b] = S.score, win = a > b;
+  win ? sfx.win() : sfx.lose();
+  $('overTitle').textContent = win ? 'You win' : 'Bots win';
+  $('overTitle').style.setProperty('--n', win ? 'var(--cy)' : 'var(--mg)');
+  $('overScore').textContent = `${a} to ${b}${S.ot ? ' in overtime' : ''}`;
+  const rec = { a, b, diff: SET.diff };
+  let line = '';
+  if (win) { const margin = a - b, old = S.best; if (!old || margin > old.a - old.b) { S.best = rec; store.set('puckpuck-best', rec); line = 'New best win'; } }
+  $('overStats').innerHTML = [['Shots on goal', S.shots], ['Hardest shot', S.fastest ? S.fastest + ' km/h' : '–'], ['Puck touches', S.touches], ['Steals', S.steals]]
+    .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('') + (line ? `<div style="grid-column:1/-1"><b style="color:var(--am)">${line}</b></div>` : '');
+  setTimeout(() => { if (mode === 'over') showOv('overOv'); }, 1400);
+  window.BounceLab && BounceLab.gameOver && BounceLab.gameOver(a * 100 - b * 40 + S.fastest, { goals: a, against: b, fastest: S.fastest });
+  bestLine();
+}
+function update(dt) {
+  sndGap -= dt;
+  if (S.hitstop > 0) { S.hitstop -= dt; return; }
+  if (S.slowT > 0) { S.slowT -= dt; if (S.slowT <= 0) S.slow = 1; }
+  const sdt = dt * S.slow * (SET.pace || .78), cdt = dt * S.slow;   // game speed slows the action, not the clock
+  S.t += dt;
+  if (S.phase === 'faceoff') {
+    // skaters you hold can skate during the countdown, but the puck waits
+    if (S.t > 1.1) startPhase('live');
+  } else if (S.phase === 'live') {
+    S.clock -= cdt;
+    if (S.clock <= 0 && !S.ot) {
+      S.clock = 0;
+      if (S.score[0] === S.score[1]) { S.ot = true; sfx.whistle(); startPhase('faceoff'); }
+      else { endMatch(); return; }
+    }
+  } else if (S.phase === 'goal') {
+    if (S.t > 2.4) { if (S.endPending) { S.endPending = false; endMatch(); return; } startPhase('faceoff'); }
+  }
+  stepAI(sdt);
+  const n = Math.max(1, Math.round(sdt / DT)), h = sdt / n;
+  for (let i = 0; i < n; i++) {
+    const frozen = S.phase === 'faceoff';
+    for (const pl of players) { if (frozen && pl.held === null) continue; stepPlayer(pl, h); }
+    collidePlayers();
+    if (frozen) { for (const pl of players) { const dx = pl.p.x, dy = pl.p.y, d = Math.hypot(dx, dy), m = R + PR + .3; if (d < m) { pl.p.x = dx / (d || 1) * m; pl.p.y = dy / (d || 1) * m; } } continue; }
+    stepPuck(h);
+    if (S.phase === 'live' && Math.abs(puck.p.y) > HL + PR * .9 && Math.abs(puck.p.x) < GW / 2) { scoreGoal(Math.sign(puck.p.y)); }
+  }
+  // facing, trail, heat
+  for (const pl of players) {
+    const s = Math.hypot(pl.v.x, pl.v.y);
+    const want = s > 2.5 ? Math.atan2(pl.v.y, pl.v.x) : Math.atan2(puck.p.y - pl.p.y, puck.p.x - pl.p.x);
+    let da = want - pl.face; da = Math.atan2(Math.sin(da), Math.cos(da)); pl.face += da * (1 - Math.exp(-12 * dt));
+    pl.glow = Math.max(0, pl.glow - dt * 2.5);
+    pl.idle = pl.held !== null ? 0 : pl.idle + dt;
+  }
+  puck.lastT += dt;
+  const ps = Math.hypot(puck.v.x, puck.v.y);
+  const crowd = players.filter(pl => Math.hypot(pl.p.x - puck.p.x, pl.p.y - puck.p.y) < R + PR + .8).length;
+  if (S.phase === 'live' && crowd >= 2) { jam.t += dt; if (Math.hypot(puck.p.x - jam.x, puck.p.y - jam.y) > 1.6) { jam.x = puck.p.x; jam.y = puck.p.y; jam.t = 0; } } else jam.t = 0;
+  stuckT = jam.t;
+  puck.heat = Math.max(0, puck.heat - dt * (ps > 30 ? .4 : 1.6));
+  puck.trail.push({ x: puck.p.x, y: puck.p.y, s: ps }); if (puck.trail.length > 16) puck.trail.shift();
+  S.net[0] = Math.max(0, S.net[0] - dt * 2); S.net[1] = Math.max(0, S.net[1] - dt * 2);
+  if (scrapeGain) { scrapeGain.gain.setTargetAtTime(clamp(ps / 60, 0, 1) * .12, ac.currentTime, .05); scrapeF.frequency.setTargetAtTime(500 + ps * 25, ac.currentTime, .05); }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life += dt; if (p.life > p.max) { parts.splice(i, 1); continue; }
+    const k = Math.exp(-(p.kind === 'confetti' ? 2.2 : 4) * dt); p.vx *= k; p.vy *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 8;
+  }
+  S.shake = Math.max(0, S.shake - dt * 2.2);
+  updHud();
+}
+
+// ============================================================ drawing
+function render(now) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const sh = S.shake * S.shake * 10, sx = rnd(-sh, sh), sy = rnd(-sh, sh);
+  ctx.drawImage(floor, sx * dpr, sy * dpr);
+  worldTf(ctx, dpr, sx, sy);
+  drawNets();
+  // puck trail
+  const tr = puck.trail;
+  if (tr.length > 2) {
+    for (let i = 1; i < tr.length; i++) {
+      const a = tr[i - 1], b = tr[i], f = i / tr.length, sp = clamp(b.s / 50, 0, 1);
+      if (sp < .12) continue;
+      ctx.strokeStyle = puck.heat > .2 ? `rgba(255,194,58,${f * .55 * sp})` : `rgba(200,225,255,${f * .3 * sp})`;
+      ctx.lineWidth = PR * 1.6 * f; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+  // shadows
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  for (const pl of players) { ctx.beginPath(); ctx.ellipse(pl.p.x + .22, pl.p.y + .3, R * 1.02, R * .98, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(puck.p.x + .12, puck.p.y + .16, PR, PR, 0, 0, Math.PI * 2); ctx.fill();
+  // puck
+  if (puck.heat > .05) { const g = ctx.createRadialGradient(puck.p.x, puck.p.y, 0, puck.p.x, puck.p.y, PR * 3); g.addColorStop(0, `rgba(255,194,58,${.45 * puck.heat})`); g.addColorStop(1, 'rgba(255,194,58,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(puck.p.x, puck.p.y, PR * 3, 0, Math.PI * 2); ctx.fill(); }
+  drawSprite(sprites.puck, puck.p.x, puck.p.y, puck.ang);
+  // skaters
+  const tt = now / 1000;
+  for (const pl of players) {
+    if (pl.human && !AUTO) {
+      // the thumb halo: solid when held, gently pulsing when it's free to grab
+      const held = pl.held !== null;
+      const r = R * (held ? 1.9 : 1.55 + Math.sin(tt * 4 + pl.home.x) * .08);
+      ctx.lineWidth = held ? .16 : .1; ctx.strokeStyle = held ? 'rgba(62,246,255,.85)' : `rgba(62,246,255,${pl.idle > 2.5 && mode === 'play' ? .55 : .3})`;
+      ctx.beginPath(); ctx.arc(pl.p.x, pl.p.y, r, 0, Math.PI * 2); ctx.stroke();
+      if (held) { ctx.fillStyle = 'rgba(62,246,255,.08)'; ctx.fill(); }
+    }
+    const sp = pl.role === 'G' ? sprites['g' + pl.team] : pl.human && !AUTO ? sprites.p0h : sprites['p' + pl.team];
+    const sc = 1 + pl.glow * .08;
+    drawSprite(sp, pl.p.x, pl.p.y, pl.face, sc);
+  }
+  // particles
+  for (const p of parts) {
+    const f = 1 - p.life / p.max;
+    if (p.kind === 'ring') { ctx.globalAlpha = f * .8; ctx.strokeStyle = p.col; ctx.lineWidth = .12; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - f * f) + .3, 0, Math.PI * 2); ctx.stroke(); continue; }
+    ctx.globalAlpha = Math.min(1, f * 1.6); ctx.fillStyle = p.col;
+    if (p.kind === 'confetti') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.r * 1.4, -p.r * .5, p.r * 2.8, p.r); ctx.restore(); }
+    else { ctx.strokeStyle = p.col; ctx.lineWidth = p.r; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * .025, p.y - p.vy * .025); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  // thumb markers (screen space)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const [id, t] of touches) {
+    const pl = humans.find(h => h.held === id); if (!pl) continue;
+    const ps = toScreen(pl.p.x, pl.p.y);
+    // a faint tether from your thumb to its skater, and a ring around the thumb itself
+    const dx = ps.X - t.X, dy = ps.Y - t.Y, dl = Math.hypot(dx, dy);
+    if (dl > 34) { ctx.strokeStyle = 'rgba(62,246,255,.35)'; ctx.lineWidth = 2; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(t.X + dx / dl * 32, t.Y + dy / dl * 32); ctx.lineTo(ps.X - dx / dl * view.s * R * 1.9, ps.Y - dy / dl * view.s * R * 1.9); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = 'rgba(62,246,255,.07)'; ctx.strokeStyle = 'rgba(62,246,255,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(t.X, t.Y, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+}
+function drawNets() {
+  for (const s of [-1, 1]) {
+    const k = s > 0 ? 0 : 1, col = TEAM_COL[k], b = S.net[k], bx = S.netX[k];
+    const back = s * (HL + GD), y0 = s * HL;
+    ctx.lineWidth = .04; ctx.strokeStyle = 'rgba(220,230,245,.28)';
+    const bulge = x => back + s * b * .8 * Math.max(0, 1 - Math.abs(x - bx) / 2.5);
+    for (let i = 0; i <= 8; i++) { const x = -GW / 2 + GW * i / 8; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, bulge(x)); ctx.stroke(); }
+    for (let j = 1; j <= 3; j++) { ctx.beginPath(); for (let i = 0; i <= 12; i++) { const x = -GW / 2 + GW * i / 12, y = y0 + (bulge(x) - y0) * j / 3; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    ctx.lineWidth = .16; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10 * dpr;
+    ctx.beginPath(); ctx.moveTo(-GW / 2, y0); ctx.lineTo(-GW / 2, back); ctx.lineTo(GW / 2, back); ctx.lineTo(GW / 2, y0); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#e8f1ff';
+    for (const x of [-GW / 2, GW / 2]) { ctx.beginPath(); ctx.arc(x, y0, CFG.postR, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
+
+// ============================================================ HUD + menus
+let lastClock = '', bannerT = 0;
+function updHud(reset, scorer) {
+  if (reset || scorer !== undefined) {
+    $('s0').textContent = S.score[0]; $('s1').textContent = S.score[1];
+    if (scorer !== undefined) { const el = $('s' + scorer); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  }
+  const c = S.ot ? 'OT' : `${Math.floor(Math.ceil(S.clock) / 60)}:${String(Math.ceil(S.clock) % 60).padStart(2, '0')}`;
+  if (c !== lastClock) {
+    lastClock = c; $('clock').textContent = c; $('clock').classList.toggle('ot', S.ot);
+    if (!S.ot && S.clock <= 10 && S.clock > 0 && S.phase === 'live') sfx.tick();
+  }
+}
+function banner(txt, small, col, dur = 1) {
+  if (mode !== 'play') return;
+  const b = $('banner'); b.innerHTML = ''; b.append(txt);
+  if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); }
+  b.style.setProperty('--n', col); b.classList.add('on'); clearTimeout(bannerT);
+  bannerT = setTimeout(() => b.classList.remove('on'), dur * 1000);
+}
+const OVS = ['titleOv', 'howOv', 'setOv', 'pauseOv', 'overOv'];
+let subReturn = 'titleOv';
+function showOv(id) { for (const o of OVS) $(o).classList.toggle('on', o === id); $('pauseBtn').style.display = mode === 'play' && !id ? 'grid' : 'none'; }
+function pause() { if (mode !== 'play') return; mode = 'pause'; for (const h of humans) h.held = null; touches.clear(); showOv('pauseOv'); if (ac) ac.suspend().catch(() => {}); }
+function resume() { mode = 'play'; showOv(null); audio(); }
+function toMenu() { mode = 'title'; showOv('titleOv'); bestLine(); demoReset(); window.BounceLab && BounceLab.menu && BounceLab.menu(); }
+function bestLine() { const b = S.best; $('bestLine').textContent = b ? `Best win: ${b.a} to ${b.b} on ${['Chill', 'Normal', 'Tough'][b.diff]}` : 'Tip: play it in portrait with both thumbs.'; }
+function syncSegs() {
+  for (const seg of document.querySelectorAll('.seg')) for (const b of seg.children) b.classList.toggle('on', String(SET[seg.dataset.set]) === b.dataset.v);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  audio();
+  const seg = b.closest('.seg');
+  if (seg) { SET[seg.dataset.set] = +b.dataset.v; store.set('puckpuck-settings', SET); syncSegs(); setVol(); sfx.tick(); if (seg.dataset.set === 'size' && mode === 'title') { setupTeams(); resize(); demoReset(); } return; }
+  const act = b.dataset.act;
+  if (b.id === 'pauseBtn') return pause();
+  if (act === 'play') startMatch();
+  else if (act === 'how') { subReturn = mode === 'pause' ? 'pauseOv' : 'titleOv'; showOv('howOv'); }
+  else if (act === 'settings') { subReturn = mode === 'pause' ? 'pauseOv' : 'titleOv'; showOv('setOv'); }
+  else if (act === 'back') showOv(subReturn);
+  else if (act === 'resume') resume();
+  else if (act === 'restart') startMatch();
+  else if (act === 'menu') toMenu();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+// ============================================================ thumbs
+const touches = new Map(), THUMB_PX = 64;
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (mode !== 'play' || AUTO) return;
+  audio();
+  const w = toWorld(e.clientX, e.clientY);
+  const free = humans.filter(h => h.held === null);
+  if (!free.length) return;
+  let pick = free[0], bd = 1e9;
+  for (const h of free) { const d = Math.hypot(h.p.x - w.x, h.p.y - w.y); if (d < bd) { bd = d; pick = h; } }
+  pick.held = e.pointerId;
+  if (SET.grip) {
+    // the skater rides a thumb's width above your thumb, so you can see him and the puck
+    const a = toWorld(e.clientX, e.clientY), b = toWorld(e.clientX, e.clientY - THUMB_PX);
+    pick.off.x = b.x - a.x; pick.off.y = b.y - a.y;
+    pick.tgt.x = clamp(w.x + pick.off.x, -HW + R, HW - R); pick.tgt.y = clamp(w.y + pick.off.y, -HL + R, HL - R);
+  } else {
+    pick.off.x = pick.p.x - w.x; pick.off.y = pick.p.y - w.y;
+    if (bd < R * 1.6) { pick.off.x *= .5; pick.off.y *= .5; }
+    pick.tgt.x = pick.p.x; pick.tgt.y = pick.p.y;
+  }
+  touches.set(e.pointerId, { X: e.clientX, Y: e.clientY });
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  sfx.grab();
+}, { passive: false });
+cv.addEventListener('pointermove', e => {
+  const t = touches.get(e.pointerId); if (!t) return;
+  e.preventDefault();
+  t.X = e.clientX; t.Y = e.clientY;
+  const pl = humans.find(h => h.held === e.pointerId); if (!pl) return;
+  const w = toWorld(e.clientX, e.clientY);
+  pl.tgt.x = clamp(w.x + pl.off.x, -HW + R, HW - R); pl.tgt.y = clamp(w.y + pl.off.y, -HL + R, HL - R);
+}, { passive: false });
+const release = e => { touches.delete(e.pointerId); for (const h of humans) if (h.held === e.pointerId) h.held = null; };
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('lostpointercapture', release);
+for (const ev of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
+
+// ============================================================ title-screen demo + loop
+function demoReset() { S.score = [0, 0]; S.ot = false; S.clock = SET.len; updHud(true); placeForFaceoff(); S.phase = 'live'; S.t = 0; }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (mode === 'play') update(dt);
+  else if (mode === 'title') demoTick(dt);
+  render(now);
+  requestAnimationFrame(frame);
+}
+// behind the title card the bots play each other quietly
+function demoTick(dt) {
+  for (const h of humans) h.held = null;
+  const mute = master ? master.gain.value : 0; if (master) master.gain.value = 0;
+  const saved = { score: S.score.slice(), clock: S.clock };
+  demoMode = true; update(dt); demoMode = false;
+  if (S.phase === 'goal' && S.t > 1.2) demoReset();
+  S.clock = saved.clock;
+  if (master) master.gain.value = mute;
+}
+
+// ============================================================ boot
+resize(); addEventListener('resize', () => setTimeout(resize, 60));
+syncSegs(); bestLine(); demoReset(); showOv('titleOv');
+if (AUTO || Q.has('play')) { setTimeout(startMatch, 50); }
+window.__pp = { S, get players() { return players; }, puck, CFG, step(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (mode !== 'play') break; update(1 / 60); } }, startMatch, get mode() { return mode; } };
+requestAnimationFrame(frame);
+}
+</script>
+</body></html>
