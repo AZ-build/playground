@@ -236,17 +236,41 @@ export async function run(stage, PG) {
   for (const [r, tilt] of [[.62, .5], [.78, -.35]]) { const g = add(forge, G(), 0, 4.05); g.rotation.x = Math.PI / 2 + tilt;
     add(g, mesh(new T.TorusGeometry(r, .03, 8, 64), M.steel)); add(g, mesh(new T.TorusGeometry(r, .036, 4, 64, .7), tint(glow(0x3ef6ff, 2.4)), false)); crownRings.push(g); }
   add(forge, new T.Mesh(new T.CylinderGeometry(.05, .12, .5, 12, 1, true), tint(additive(0x3ef6ff, { opacity: .5, side: T.DoubleSide }))), 0, 3.72);
-  // the portal: hangs over the display pad like a chute and drops the parts onto the track
-  const PORTAL_Y = DECK_Y + 2.5, PR = .82, DROP_X = 1.75;
+  // the portal: a heavy "matter injector" hanging from the ceiling, with a mechanical iris that opens to drop the parts
+  const PORTAL_Y = DECK_Y + 2.5, PR = .82, DROP_X = 1.75, HR = PR * 1.42;
   const portal = G(); portal.position.set(DROP_X, PORTAL_Y, 0); portal.rotation.x = .42; scene.add(portal);
-  add(portal, mesh(new T.TorusGeometry(PR + .06, .1, 16, 80), M.steel)).rotation.x = Math.PI / 2;
+  const hexHole = (rO, rI) => { const sh = new T.Shape(); for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI * 2 + Math.PI / 6; k ? sh.lineTo(Math.cos(a) * rO, Math.sin(a) * rO) : sh.moveTo(Math.cos(a) * rO, Math.sin(a) * rO); }
+    const h = new T.Path(); h.absarc(0, 0, rI, 0, Math.PI * 2, true); sh.holes.push(h); return sh; };
+  const plateGeo = (rO, rI, d) => { const g = new T.ExtrudeGeometry(hexHole(rO, rI), { depth: d, bevelEnabled: true, bevelSize: .018, bevelThickness: .018, bevelSegments: 2, curveSegments: 48 }); g.rotateX(-Math.PI / 2); return g; };
+  const brushed = std({ color: 0x5b6069, metalness: .85, roughness: .32, map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = "#9aa0a8"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 400; i++) { x.strokeStyle = `rgba(${Math.random() > .5 ? 255 : 0},${Math.random() > .5 ? 255 : 0},${Math.random() > .5 ? 255 : 0},.05)`; x.beginPath(); const r = Math.random() * 128; x.arc(128, 128, r, 0, 7); x.stroke(); } }) });
+  add(portal, mesh(plateGeo(HR, PR, .07), brushed), 0, .05);                       // top plate
+  add(portal, mesh(plateGeo(HR, PR * .97, .05), M.dark), 0, -.2);                 // bottom plate
+  const wallBand = add(portal, mesh(new T.CylinderGeometry(HR * .985, HR * .985, .2, 6, 1, true), std({ color: 0xffffff, metalness: .4, roughness: .5, side: T.DoubleSide,
+    map: canvasTex(512, 32, (x, w, h) => { x.fillStyle = "#2b2e35"; x.fillRect(0, 0, w, h); x.fillStyle = "#f5b700"; for (let i = 0; i < w; i += 26) { x.beginPath(); x.moveTo(i, h); x.lineTo(i + 12, h); x.lineTo(i + 12 + 14, 4); x.lineTo(i + 14, 4); x.fill(); }
+      x.fillStyle = "#151515"; x.fillRect(0, 0, w, 4); x.fillRect(0, h - 3, w, 3); }) })), 0, -.06);
+  wallBand.rotation.y = Math.PI / 6;
+  wallBand.material.map.repeat.set(3, 1); wallBand.material.map.wrapS = T.RepeatWrapping;
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + Math.PI / 6;
+    add(portal, mesh(new T.CylinderGeometry(.05, .05, .32, 12), M.steel), Math.cos(a) * HR, -.06, -Math.sin(a) * HR);                       // corner posts
+    add(portal, mesh(new T.SphereGeometry(.035, 12, 8), tint(glow(0x3ef6ff, 2.4)), false), Math.cos(a) * HR, .13, -Math.sin(a) * HR); }   // corner lights
+  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; add(portal, mesh(new T.CylinderGeometry(.018, .018, .02, 6), M.chrome, false), Math.cos(a) * PR * 1.13, .14, Math.sin(a) * PR * 1.13); }
   const rimMat = tint(glow(0x3ef6ff, 3));
-  add(portal, mesh(new T.TorusGeometry(PR - .03, .02, 8, 80), rimMat, false), 0, -.02).rotation.x = Math.PI / 2;
-  add(portal, mesh(new T.CylinderGeometry(PR * .98, PR * .82, .22, 6, 1, true), std({ color: 0x16181d, metalness: .85, roughness: .35, side: T.DoubleSide })), 0, -.14);
-  add(portal, mesh(new T.TorusGeometry(PR * .82, .012, 4, 6), stripMat, false), 0, -.25).rotation.x = Math.PI / 2;
-  const segs = add(portal, G());
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, s = add(segs, mesh(new RoundedBoxGeometry(.16, .12, .12, 2, .03), i % 4 ? M.dark : M.steel), Math.cos(a) * (PR + .17), 0, Math.sin(a) * (PR + .17));
-    s.rotation.y = -a; if (i % 4 === 0) add(s, mesh(new T.BoxGeometry(.05, .13, .13), stripMat, false), .06); }
+  add(portal, mesh(new T.TorusGeometry(PR * 1.01, .02, 8, 96), rimMat, false), 0, .135).rotation.x = Math.PI / 2;
+  add(portal, mesh(new T.TorusGeometry(PR * .97, .014, 8, 96), rimMat, false), 0, -.22).rotation.x = Math.PI / 2;
+  const label = add(portal, new T.Mesh(new T.PlaneGeometry(.75, .1), new T.MeshBasicMaterial({ transparent: true, map: canvasTex(512, 64, (x) => { x.font = "700 44px 'Chakra Petch', sans-serif"; x.fillStyle = "#d8e2ea"; x.fillText("MATTER INJECTOR 01", 6, 48); }) })), 0, .126, PR * 1.27);
+  label.rotation.x = -Math.PI / 2;
+  // iris: 10 overlapping steel blades that swing out from pivots hidden between the plates
+  const iris = [], NB = 10, RP = PR * 1.2, BL_ = PR * 1.32;
+  const bladeShape = new T.Shape(); bladeShape.moveTo(0, -.11); bladeShape.quadraticCurveTo(-BL_ * .55, -.16, -BL_, -.02); bladeShape.lineTo(-BL_ * .98, .1); bladeShape.quadraticCurveTo(-BL_ * .5, .3, 0, .13); bladeShape.lineTo(0, -.11);
+  const bladeGeo = new T.ExtrudeGeometry(bladeShape, { depth: .012, bevelEnabled: false, curveSegments: 10 }); bladeGeo.rotateX(-Math.PI / 2);
+  const bladeMat = std({ color: 0x3a3e46, metalness: .9, roughness: .26, envMapIntensity: 1.1 });
+  for (let i = 0; i < NB; i++) { const a = i / NB * Math.PI * 2, p = add(portal, G(), Math.cos(a) * RP, -.06 + (i % 2) * .014, Math.sin(a) * RP);
+    p.userData.a = a; add(p, mesh(bladeGeo, bladeMat, false)); iris.push(p); }
+  let irisOpen = .15;
+  function setIris(o) { iris.forEach(p => p.rotation.y = -p.userData.a + .62 - o * 1.1); }
+  setIris(irisOpen);
+  const segs = add(portal, G());   // (kept for the spin animation; the bolts ring)
   const swirl = (arms, seed) => canvasTex(512, 512, (x, w, h) => {
     const c = w / 2; x.translate(c, c);
     const g = x.createRadialGradient(0, 0, 0, 0, 0, c); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(.25, "rgba(255,255,255,.25)"); g.addColorStop(.85, "rgba(255,255,255,.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
@@ -255,12 +279,19 @@ export async function run(stage, PG) {
     for (let a = 0; a < arms; a++) for (let k = 0; k < 60; k++) { const t = k / 60, r = 18 + t * (c - 26), th = a / arms * Math.PI * 2 + t * (3.2 + seed);
       x.strokeStyle = `rgba(255,255,255,${(1 - t) * .55})`; x.lineWidth = 2 + (1 - t) * 7; x.beginPath(); x.arc(0, 0, r, th, th + .22); x.stroke(); }
   });
+  // the energy inside, seen through the iris
   const horizon = [], hzMats = [];
-  for (const [arms, seed, op, y] of [[5, 0, .6, -.03], [3, 1.4, .45, -.05]]) { const m = tint(additive(0x3ef6ff, { map: swirl(arms, seed), opacity: op, side: T.DoubleSide }));
-    m.userData.base = op; hzMats.push(m); const d = add(portal, new T.Mesh(new T.CircleGeometry(PR - .03, 64), m), 0, y); d.rotation.x = -Math.PI / 2; horizon.push(d); }
-  add(portal, new T.Mesh(new T.CircleGeometry(PR - .03, 64), basic(0x020306)), 0, .02).rotation.x = Math.PI / 2;
+  for (const [arms, seed, op, y] of [[5, 0, .7, -.1], [3, 1.4, .5, -.13]]) { const m = tint(additive(0x3ef6ff, { map: swirl(arms, seed), opacity: op, side: T.DoubleSide }));
+    m.userData.base = op; hzMats.push(m); const d = add(portal, new T.Mesh(new T.CircleGeometry(PR * .98, 64), m), 0, y); d.rotation.x = -Math.PI / 2; horizon.push(d); }
+  add(portal, new T.Mesh(new T.CircleGeometry(PR * .98, 64), basic(0x020306)), 0, -.09).rotation.x = Math.PI / 2;
+  add(portal, mesh(new T.CylinderGeometry(PR * 1.0, PR * 1.0, .3, 48, 1, true), std({ color: 0x15171b, metalness: .7, roughness: .4, side: T.BackSide }), false), 0, -.05);
+  // hydraulic hangers up to the ceiling
+  for (let k = 0; k < 6; k += 2) { const a = k / 6 * Math.PI * 2 + Math.PI / 6; portal.updateMatrixWorld(true);
+    const p0 = portal.localToWorld(new T.Vector3(Math.cos(a) * HR, .1, -Math.sin(a) * HR)), p1 = new T.Vector3(p0.x, 7.1, p0.z - .3), pm = p0.clone().lerp(p1, .45);
+    scene.add(strut(p0, pm, .055, M.steel)); scene.add(strut(pm.clone().addScaledVector(p1.clone().sub(p0).normalize(), -.15), p1, .08, M.dark)); }
+
   // gantry boom from the forge tower to the portal, with matter pulses running along it
-  const boomA = new T.Vector3(FORGE_X - .9, PORTAL_Y + .32, 0), boomB = new T.Vector3(DROP_X + PR + .12, PORTAL_Y + .32, 0), BL = boomA.x - boomB.x;
+  const boomA = new T.Vector3(FORGE_X - .9, PORTAL_Y + .32, 0), boomB = new T.Vector3(DROP_X + HR - .1, PORTAL_Y + .32, 0), BL = boomA.x - boomB.x;
   add(scene, mesh(new RoundedBoxGeometry(BL, .2, .34, 2, .05), M.steel), (boomA.x + boomB.x) / 2, boomA.y);
   add(scene, mesh(new T.BoxGeometry(BL, .02, .02), stripMat, false), (boomA.x + boomB.x) / 2, boomA.y - .1, .17);
   for (let x = boomB.x + .5; x < boomA.x - .2; x += .55) { const d = add(scene, mesh(new T.BoxGeometry(.04, .3, .04), M.dark), x, boomA.y - .22, .12); d.rotation.z = .6; }
@@ -360,7 +391,7 @@ export async function run(stage, PG) {
     place(arm.barrel, _a, _w.copy(_a).addScaledVector(d, l * .55)); place(arm.rod, _w.copy(_a).addScaledVector(d, l * .5), _b);
   }
   function drive(arm, dt) {   // the carriage slides along its rail to keep the arm in reach
-    const want = arm.job ? T.MathUtils.clamp(arm.cur.x + arm.off * .6, -3.6, 2.4) : arm.park;
+    const want = arm.job && arm.job.fight && arm.fightX !== undefined ? arm.fightX : arm.job ? T.MathUtils.clamp(arm.cur.x + arm.off * .6, -3.6, 2.4) : arm.park;
     const dx = want - arm.root.position.x, v = 10 * dt; arm.root.position.x += Math.max(-v, Math.min(v, dx * Math.min(1, dt * 12)));
   }
   arms.forEach(a => solve(a, a.cur));
@@ -861,21 +892,67 @@ export async function run(stage, PG) {
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   let flashPad = 0;
 
-  /* ---------- bored arms play-fight ---------- */
-  let idleT = 0, fight = null; const _c = new T.Vector3();
-  function startFight() { fight = { t: 0, beat: -1, dur: 4 + Math.random() * 2.5, x: (arms[0].park + arms[1].park) / 2 - .2, o: [] }; arms.forEach(a => { a.job = { fight: true }; a.fightHa = .2; a.fightRoll = 0; }); }
-  function stopFight() { if (!fight) return; fight = null; idleT = -6 - Math.random() * 8; arms.forEach(a => { if (a.job && a.job.fight) a.job = null; }); }
+  /* ---------- bored arms play-fight ----------
+     The carriages roll together so the arms face each other across the belt, then a little bout:
+     square up, jabs that clang off each other, a flurry, a grapple (grippers lock and shove), a knock-back, a victory pose. */
+  let idleT = 0, fight = null; const _c = new T.Vector3(), _d = new T.Vector3();
+  function startFight() {
+    const win = Math.random() < .5 ? 0 : 1, moves = [["square", .9, null]];
+    const nj = 2 + Math.floor(Math.random() * 2); for (let i = 0; i < nj; i++) moves.push(["jab", .72, Math.random() < .5 ? 0 : 1]);
+    if (Math.random() < .7) moves.push(["flurry", 1.3, null]); moves.push(["grapple", 1.6, win], ["shove", .75, win], ["victory", 1.4, win]);
+    let t = 0; for (const m of moves) { m.push(t); t += m[1]; }
+    fight = { t: 0, moves, dur: t, x: 1.0, hits: new Set(), win };
+    arms.forEach(a => { a.job = { fight: true }; a.fightHa = 0; a.fightRoll = 0; });
+  }
+  function stopFight() { if (!fight) return; fight = null; idleT = -6 - Math.random() * 8; arms.forEach(a => { a.job && a.job.fight && (a.job = null); a.fightX = undefined; }); }
+  function clash(key, p, big) { if (fight.hits.has(key)) return; fight.hits.add(key); PG.sfx.clang(); emit(big ? 22 : 12, p.x, p.y, p.z, .03, accent, big ? -2.2 : -1.5); emit(big ? 8 : 4, p.x, p.y, p.z, .03, tmpC.set(0xffffff), -1.2); flash = big ? .8 : .4; }
   function stepFight(dt) {
-    const F = fight; F.t += dt; const B = .42, beat = Math.floor(F.t / B), ph = (F.t % B) / B;
-    if (beat !== F.beat) { F.beat = beat; F.hit = false; F.knock = Math.random() < .25 ? (Math.random() < .5 ? 0 : 1) : -1;
-      F.o = [0, 1].map(() => new T.Vector3((Math.random() - .5) * .3, (Math.random() - .5) * .35, 0)); F.m = new T.Vector3((Math.random() - .5) * .25, (Math.random() - .5) * .2, 0); }
-    const c = _c.set(F.x, DECK_Y + 1.55 + Math.sin(F.t * 1.7) * .1, 0);
-    const strike = ph < .5 ? 0 : ph < .62 ? (ph - .5) / .12 : Math.max(0, 1 - (ph - .62) / .38);
-    if (ph >= .62 && !F.hit) { F.hit = true; PG.sfx.clang(); emit(14, c.x + F.m.x, c.y + F.m.y, 0, .05, accent, -1.6); flash = .5;
-      if (F.knock >= 0) arms[F.knock].root.position.x += arms[F.knock].side * .12; }
-    arms.forEach((a, i) => { const s2 = i ? 1 : -1, kb = F.knock === i && ph > .62 ? (1 - strike) * .35 : 0;
-      _v.copy(c).add(F.o[i]).add(_b.set(s2 * (.42 + kb), kb * .5, s2 * .35)); _a.copy(c).add(F.m).add(_b.set(s2 * .1, 0, s2 * .05));
-      a.cur.lerp(_w.lerpVectors(_v, _a, strike), 1 - Math.pow(.0003, dt)); a.fightHa = strike > .3 ? -.15 : .25; a.fightRoll = Math.sin(F.t * 9 + i) * .5; a.grip = strike > .5 ? 1 : 0; });
+    const F = fight; F.t += dt; const m = F.moves.find(mv => F.t >= mv[3] && F.t < mv[3] + mv[1]) || F.moves.at(-1);
+    const [type, d, who, t0] = m, u = Math.min(1, (F.t - t0) / d), P = _c.set(F.x, DECK_Y + 1.5 + Math.sin(F.t * 2.1) * .06, 0);
+    // each arm comes at the contact point diagonally from its own side, so we can see both grippers meet
+    const D = arms.map(a => new T.Vector3(P.x - a.root.position.x, 0, P.z - a.z).normalize());
+    const aw = (i, k) => D[i].clone().multiplyScalar(-k);   // k metres back toward arm i
+    const tip = [new T.Vector3(), new T.Vector3()], ha = [0, 0], roll = [0, 0], grip = [0, 0], ex = [0, 0];
+    const guard = (i, back = .34, up = 0, sway = 1) => tip[i].copy(P).add(aw(i, back)).add(_d.set(Math.sin(F.t * 3.3 + i * 2) * .07 * sway, up + Math.cos(F.t * 2.7 + i) * .05 * sway, 0));
+    const meet = (i, off) => tip[i].copy(P).add(off).add(aw(i, .045));
+    if (type === "square") { guard(0, .45); guard(1, .45); roll[0] = Math.sin(F.t * 5) * .3; roll[1] = -Math.sin(F.t * 5) * .3; }
+    else if (type === "jab" || type === "flurry") {
+      const hitsN = type === "jab" ? 1 : 3, seg = Math.min(hitsN - 1, Math.floor(u * hitsN)), v = u * hitsN - seg, att = type === "jab" ? who : seg % 2;
+      const o2 = new T.Vector3(Math.sin(seg * 2.3 + t0) * .14, Math.cos(seg * 1.7 + t0) * .13, 0);
+      for (const i of [0, 1]) {
+        const isA = i === att, wind = isA ? .65 : .32;
+        if (v < .4) { guard(i, isA ? .34 + v / .4 * (wind - .34) : .34, isA ? v * .25 : 0, .4); if (isA) ha[i] = .35 * v / .4; }
+        else if (v < .52) { const e = (v - .4) / .12; tip[i].copy(P).add(o2).add(aw(i, (isA ? wind : .32) * (1 - e) + .045 * e)); if (isA) tip[i].y += .12 * (1 - e); }
+        else if (v < .66) { meet(i, o2); tip[i].x += Math.sin(v * 90) * .01; }
+        else { const e = (v - .66) / .34; tip[i].copy(P).add(o2).add(aw(i, .045 + e * (isA ? .3 : .45))); tip[i].y += (isA ? 0 : .14) * Math.sin(e * Math.PI); ex[i] = isA ? 0 : D[i].x * -(1 - e) * .1; }
+      }
+      if (v >= .52) { _w.copy(P).add(o2); clash(t0 + ":" + seg, _w, type === "jab"); }
+      grip[att] = v > .38 && v < .68 ? 1 : 0;
+    }
+    else if (type === "grapple") {
+      const o = new T.Vector3(Math.sin(F.t * 4.2) * .12 + (u > .6 ? (who ? -.1 : .1) * (u - .6) * 2 : 0), Math.sin(F.t * 7.3) * .05, Math.cos(F.t * 3.1) * .06);
+      if (u < .18) { const e = u / .18; for (const i of [0, 1]) { guard(i, .34 * (1 - e) + .045 * e, 0, 1 - e); tip[i].add(o.clone().multiplyScalar(e)); } }
+      else { meet(0, o); meet(1, o); tip[0].y += Math.sin(F.t * 40) * .006; tip[1].y -= Math.sin(F.t * 40) * .006; grip[0] = grip[1] = 1;
+        roll[0] = Math.sin(F.t * 6) * .35; roll[1] = Math.sin(F.t * 6) * .35;
+        if (Math.floor(F.t / .22) !== Math.floor((F.t - dt) / .22)) { _w.copy(P).add(o); emit(5, _w.x, _w.y, _w.z, .03, accent, -1.2); PG.sfx.tick(); } }
+      ex[0] = ex[1] = o.x;
+    }
+    else if (type === "shove") {
+      const L = 1 - who, e = Math.min(1, u / .3), k = u < .3 ? 0 : (u - .3) / .7;
+      const push = aw(L, .24 * e);
+      tip[who].copy(P).add(push).add(aw(who, .045)); grip[who] = u < .3 ? 1 : 0;
+      if (u < .3) { tip[L].copy(P).add(push).add(aw(L, .045)); grip[L] = 1; }
+      else { tip[L].copy(P).add(aw(L, .3 + k * .45)); tip[L].y += .45 * Math.sin(k * Math.PI * .8); ha[L] = .9 * Math.sin(k * Math.PI); roll[L] = Math.sin(k * 20) * .6 * (1 - k); ex[L] = -D[L].x * (1 - k) * .35; }
+      if (u >= .3) { _w.copy(P).add(push); clash("shove", _w, true); }
+    }
+    else {   // victory: winner raises its gripper and wiggles, loser droops
+      const L = 1 - who, e = Math.min(1, u * 3);
+      tip[who].copy(P).add(aw(who, .5)); tip[who].y += .35 * e; ha[who] = 1.1 * e; roll[who] = Math.sin(F.t * 16) * .5 * e; grip[who] = Math.sin(F.t * 12) > 0 ? 1 : 0;
+      tip[L].copy(P).add(aw(L, .62)); tip[L].y -= .55 * e; ha[L] = -1.2 * e; roll[L] = .25 * e;
+      if (u > .02 && !F.hits.has("v")) { F.hits.add("v"); PG.sfx.ding(); }
+    }
+    arms.forEach((a, i) => { a.cur.lerp(tip[i], 1 - Math.pow(1e-6, dt)); a.fightHa = ha[i]; a.fightRoll = roll[i]; a.grip = grip[i];
+      a.fightX = F.x + (i ? .6 : -.6) + ex[i]; });
     if (F.t > F.dur) stopFight();
   }
 
@@ -900,7 +977,8 @@ export async function run(stage, PG) {
     spin += ((fs.busy ? 6 : .5) - spin) * .06;
     horizon[0].rotation.z += dt * spin; horizon[1].rotation.z -= dt * spin * .7;
     hzMats.forEach(m => m.opacity = m.userData.base * (1 + charge * .8 + flash));
-    segs.rotation.y -= dt * spin * .25;
+    { const busyDrop = items.some(x => x.state === "build" && x.t < (x.mv0 || 1) + .1); const want = fs.busy ? .3 + .7 * Math.min(1, fs.t / prodTime * 1.6) : busyDrop ? 1 : .04;
+      irisOpen += (want - irisOpen) * Math.min(1, dt * (want > irisOpen ? 9 : 4)); setIris(irisOpen); }
     pulses.forEach(p => { const k = (time * (fs.busy ? 1.6 : .35) + p.userData.o) % 1; p.position.x = boomA.x - k * BL; p.material.opacity = (fs.busy ? .9 : .25) * Math.sin(k * Math.PI); });
     chuteGlow *= Math.pow(.25, dt); chute.material.opacity = chuteGlow * .35 + charge * .12;
     // arms: idle sway when they have nothing to do
