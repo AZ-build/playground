@@ -79,7 +79,7 @@ export async function run(stage, PG) {
   key.position.set(-2, 8.5, 5.5); key.target.position.set(.5, .6, 0);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0003; key.shadow.normalBias = .02;
   scene.add(key, key.target);
-  const rimC = new T.PointLight(0x3ef6ff, 5, 8, 2); rimC.position.set(1.3, 2.4, 1.6); scene.add(rimC);
+  const rimC = new T.PointLight(0x3ef6ff, 5, 8, 2); rimC.position.set(1.3, 2.4, -1.6); scene.add(rimC);
   const rimM = new T.PointLight(0xff3fb4, 5, 10, 2); rimM.position.set(-4.5, 2.6, -1.2); scene.add(rimM);
   const itemLight = new T.PointLight(0x3ef6ff, 0, 4, 2); scene.add(itemLight);
   const portalLight = new T.PointLight(0x3ef6ff, 2, 4.5, 2); scene.add(portalLight);
@@ -186,8 +186,8 @@ export async function run(stage, PG) {
     add(g, mesh(new T.TorusGeometry(r, .03, 8, 64), M.steel)); add(g, mesh(new T.TorusGeometry(r, .036, 4, 64, .7), tint(glow(0x3ef6ff, 2.4)), false)); crownRings.push(g); }
   add(forge, new T.Mesh(new T.CylinderGeometry(.05, .12, .5, 12, 1, true), tint(additive(0x3ef6ff, { opacity: .5, side: T.DoubleSide }))), 0, 3.72);
   // the portal: hangs over the display pad like a chute and drops the parts onto the track
-  const PORTAL_Y = DECK_Y + 2.5, PR = .82;
-  const portal = G(); portal.position.set(STOP_X, PORTAL_Y, 0); portal.rotation.x = .42; scene.add(portal);
+  const PORTAL_Y = DECK_Y + 2.5, PR = .82, DROP_X = 1.75;
+  const portal = G(); portal.position.set(DROP_X, PORTAL_Y, 0); portal.rotation.x = .42; scene.add(portal);
   add(portal, mesh(new T.TorusGeometry(PR + .06, .1, 16, 80), M.steel)).rotation.x = Math.PI / 2;
   const rimMat = tint(glow(0x3ef6ff, 3));
   add(portal, mesh(new T.TorusGeometry(PR - .03, .02, 8, 80), rimMat, false), 0, -.02).rotation.x = Math.PI / 2;
@@ -209,7 +209,7 @@ export async function run(stage, PG) {
     m.userData.base = op; hzMats.push(m); const d = add(portal, new T.Mesh(new T.CircleGeometry(PR - .03, 64), m), 0, y); d.rotation.x = -Math.PI / 2; horizon.push(d); }
   add(portal, new T.Mesh(new T.CircleGeometry(PR - .03, 64), basic(0x020306)), 0, .02).rotation.x = Math.PI / 2;
   // gantry boom from the forge tower to the portal, with matter pulses running along it
-  const boomA = new T.Vector3(FORGE_X - .9, PORTAL_Y + .32, 0), boomB = new T.Vector3(STOP_X + PR + .12, PORTAL_Y + .32, 0), BL = boomA.x - boomB.x;
+  const boomA = new T.Vector3(FORGE_X - .9, PORTAL_Y + .32, 0), boomB = new T.Vector3(DROP_X + PR + .12, PORTAL_Y + .32, 0), BL = boomA.x - boomB.x;
   add(scene, mesh(new RoundedBoxGeometry(BL, .2, .34, 2, .05), M.steel), (boomA.x + boomB.x) / 2, boomA.y);
   add(scene, mesh(new T.BoxGeometry(BL, .02, .02), stripMat, false), (boomA.x + boomB.x) / 2, boomA.y - .1, .17);
   for (let x = boomB.x + .5; x < boomA.x - .2; x += .55) { const d = add(scene, mesh(new T.BoxGeometry(.04, .3, .04), M.dark), x, boomA.y - .22, .12); d.rotation.z = .6; }
@@ -219,43 +219,81 @@ export async function run(stage, PG) {
     accentMats.push(p.material); p.scale.setScalar(.22); p.userData.o = i / 6; pulses.push(p); }
   const chute = add(scene, new T.Mesh(new T.CylinderGeometry(.42, .5, PORTAL_Y - DECK_Y, 6, 1, true), tint(additive(0x3ef6ff, { opacity: 0, side: T.DoubleSide,
     map: canvasTex(4, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,.7)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); }) }))),
-    STOP_X, (PORTAL_Y + DECK_Y) / 2);
-  portalLight.position.set(STOP_X, PORTAL_Y - .5, .3);
+    DROP_X, (PORTAL_Y + DECK_Y) / 2);
+  portalLight.position.set(DROP_X, PORTAL_Y - .5, .3);
+  // finish line just before the display spot
+  const finMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .5, emissive: 0xffffff, emissiveIntensity: .25, map: canvasTex(64, 256, (x, w, h) => {
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 4; i++) { x.fillStyle = (i + j) % 2 ? "#111" : "#eee"; x.fillRect(i * 16, j * 16, 16, 16); } }) });
+  finMat.emissiveMap = finMat.map;
+  const finLine = add(scene, new T.Mesh(new T.PlaneGeometry(.16, TW - .22), finMat), STOP_X + .95, DECK_Y + .006); finLine.rotation.x = -Math.PI / 2; finLine.receiveShadow = true;
 
-  /* ---------- two robot arms that assemble the piece ---------- */
-  const L1 = 1.2, L2 = 1.1, HAND = .26;
-  const jointMat = std({ color: 0x24272e, metalness: .8, roughness: .3 });
-  const armSkin = std({ color: 0xc9ced6, metalness: .75, roughness: .28 });
-  function makeArm(side) {
-    const root = add(scene, G(), STOP_X + side * 1.25, 0, -1.02);
-    add(root, mesh(new T.CylinderGeometry(.2, .3, DECK_Y - .05, 6), M.dark), 0, (DECK_Y - .05) / 2);
-    add(root, mesh(hexRing(.31, .012), tint(glow(0x3ef6ff, 1.8)), false), 0, .02);
-    const yaw = add(root, G(), 0, DECK_Y - .05);
-    add(yaw, mesh(new T.CylinderGeometry(.22, .24, .12, 24), jointMat), 0, .06);
-    add(yaw, mesh(new T.TorusGeometry(.23, .01, 6, 32), stripMat, false), 0, .1).rotation.x = Math.PI / 2;
-    add(yaw, mesh(new RoundedBoxGeometry(.2, .22, .26, 2, .04), armSkin), 0, .2);
-    const sh = add(yaw, G(), 0, .26);
-    add(sh, mesh(new T.CylinderGeometry(.11, .11, .3, 20), jointMat)).rotation.x = Math.PI / 2;
-    const up = add(sh, mesh(new RoundedBoxGeometry(L1, .13, .16, 2, .05), armSkin), L1 / 2);
-    add(up, mesh(new T.BoxGeometry(L1 * .7, .02, .012), stripMat, false), 0, 0, .082);
-    const el = add(sh, G(), L1);
-    add(el, mesh(new T.CylinderGeometry(.085, .085, .24, 20), jointMat)).rotation.x = Math.PI / 2;
-    const fore = add(el, mesh(new RoundedBoxGeometry(L2, .1, .12, 2, .04), armSkin), L2 / 2);
-    add(fore, mesh(new T.BoxGeometry(L2 * .6, .018, .012), stripMat, false), 0, 0, .062);
-    const wr = add(el, G(), L2);
-    add(wr, mesh(new T.SphereGeometry(.07, 16, 12), jointMat));
-    add(wr, mesh(new T.CylinderGeometry(.05, .06, .12, 16), armSkin), .08).rotation.z = Math.PI / 2;
-    add(wr, mesh(new RoundedBoxGeometry(.05, .08, .2, 2, .02), jointMat), .16);
-    const fingers = [];
-    for (const z of [-1, 1]) { const f = add(wr, mesh(new RoundedBoxGeometry(.11, .035, .025, 2, .01), armSkin), .23, 0, z * .07);
-      add(f, mesh(new T.BoxGeometry(.04, .036, .027), stripMat, false), .035); fingers.push(f); }
-    const arm = { side, root, yaw, sh, el, wr, fingers, grip: 0, cur: new T.Vector3(), rest: new T.Vector3(STOP_X + side * 1.0, DECK_Y + 1.45, -.55), job: null };
-    arm.cur.copy(arm.rest); return arm;
+  /* ---------- two industrial robot arms on rails (one behind the track, one in front) ---------- */
+  const L1 = 1.2, L2 = 1.1, HAND = .3;
+  const paint = std({ color: 0xb9bdc5, metalness: .2, roughness: .5, envMapIntensity: .55 });
+  const graphite = std({ color: 0x2b2e35, metalness: .6, roughness: .38 });
+  const rubber = std({ color: 0x0e0f12, metalness: 0, roughness: .75 });
+  const orange = std({ color: 0xff7a1a, metalness: .2, roughness: .45 });
+  const hazard = canvasTex(256, 32, (x, w, h) => { x.fillStyle = "#f5b700"; x.fillRect(0, 0, w, h); x.fillStyle = "#151515";
+    for (let i = -h; i < w; i += 28) { x.beginPath(); x.moveTo(i, h); x.lineTo(i + 14, h); x.lineTo(i + 14 + h, 0); x.lineTo(i + h, 0); x.fill(); } });
+  function linkGeo(len, h0, h1, depth) {
+    const sh = new T.Shape(); sh.absarc(0, 0, h0 / 2, Math.PI / 2, Math.PI * 1.5); sh.lineTo(len, -h1 / 2); sh.absarc(len, 0, h1 / 2, -Math.PI / 2, Math.PI / 2); sh.lineTo(0, h0 / 2);
+    const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 3, curveSegments: 16 }); g.translate(0, 0, -depth / 2); return g; }
+  const decal = (txt) => new T.MeshBasicMaterial({ transparent: true, map: canvasTex(256, 64, (x) => { x.font = "700 44px 'Chakra Petch', sans-serif"; x.fillStyle = "#30343c"; x.fillText(txt, 8, 48);
+    x.fillStyle = "#ff7a1a"; x.fillRect(200, 18, 46, 30); }) });
+  for (const z of [-1.08, 1.12]) {   // floor rails the arms slide on
+    for (const dz of [-.16, .16]) add(scene, mesh(new T.BoxGeometry(6.6, .06, .06), M.steel), -.6, .06, z + dz);
+    add(scene, mesh(new T.BoxGeometry(6.6, .03, .44), graphite), -.6, .015, z);
+    add(scene, mesh(new T.BoxGeometry(6.6, .008, .015), tint(glow(0x3ef6ff, 1.4)), false), -.6, .035, z + (z > 0 ? .23 : -.23));
   }
-  const arms = [makeArm(-1), makeArm(1)];
-  const _v = new T.Vector3(), _w = new T.Vector3();
+  function makeArm(side, z, name) {
+    const root = add(scene, G(), STOP_X + side * 1.2, 0, z);
+    const car = add(root, mesh(new RoundedBoxGeometry(.62, .14, .5, 2, .03), graphite), 0, .13);
+    for (const s2 of [-1, 1]) add(car, mesh(new T.BoxGeometry(.62, .05, .012), basic(0xffffff, { map: hazard })), 0, 0, s2 * .252);
+    add(root, mesh(new T.CylinderGeometry(.2, .24, DECK_Y - .5, 24), graphite), 0, .2 + (DECK_Y - .5) / 2);
+    add(root, mesh(new T.CylinderGeometry(.25, .25, .06, 24), M.steel), 0, DECK_Y - .3);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(root, mesh(new T.CylinderGeometry(.016, .016, .03, 8), M.chrome, false), Math.cos(a) * .21, DECK_Y - .26, Math.sin(a) * .21); }
+    const yaw = add(root, G(), 0, DECK_Y - .27);
+    add(yaw, mesh(new T.CylinderGeometry(.21, .25, .3, 32), paint), 0, .15);
+    add(yaw, mesh(new T.TorusGeometry(.23, .012, 6, 40), tint(glow(0x3ef6ff, 2)), false), 0, .06).rotation.x = Math.PI / 2;
+    add(yaw, mesh(new RoundedBoxGeometry(.2, .22, .26, 2, .05), paint), -.2, .26);
+    add(yaw, mesh(new T.CylinderGeometry(.08, .08, .18, 20), graphite), -.24, .22, 0).rotation.x = Math.PI / 2;
+    const sh = add(yaw, G(), 0, .42);
+    for (const s2 of [-1, 1]) { add(sh, mesh(new T.CylinderGeometry(.17, .17, .06, 32), graphite), 0, 0, s2 * .14).rotation.x = Math.PI / 2;
+      add(sh, mesh(new T.CylinderGeometry(.1, .1, .03, 24), M.steel), 0, 0, s2 * .185).rotation.x = Math.PI / 2; }
+    add(sh, mesh(new T.CylinderGeometry(.09, .09, .2, 20), graphite), 0, 0, .27).rotation.x = Math.PI / 2;
+    add(sh, mesh(new T.CylinderGeometry(.095, .095, .03, 20), orange), 0, 0, .37).rotation.x = Math.PI / 2;
+    add(sh, mesh(linkGeo(L1, .3, .19, .2), paint));
+    for (const s2 of [-1, 1]) { const d = add(sh, new T.Mesh(new T.PlaneGeometry(.5, .125), decal(name)), L1 * .45, .02, s2 * .124); if (s2 < 0) d.rotation.y = Math.PI; }
+    add(sh, mesh(new T.BoxGeometry(L1 * .5, .014, .012), stripMat, false), L1 * .45, -.08, .124);
+    add(sh, mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(-.12, .12, -.08), new T.Vector3(.2, .2, -.13), new T.Vector3(L1 * .55, .17, -.13), new T.Vector3(L1 - .1, .14, -.12)]), 24, .022, 6), rubber));
+    const el = add(sh, G(), L1);
+    add(el, mesh(new T.CylinderGeometry(.12, .12, .26, 28), graphite)).rotation.x = Math.PI / 2;
+    add(el, mesh(new T.CylinderGeometry(.07, .07, .02, 20), M.steel), 0, 0, .14).rotation.x = Math.PI / 2;
+    add(el, mesh(new RoundedBoxGeometry(.26, .17, .17, 2, .04), paint), -.18, 0);
+    add(el, mesh(new T.CylinderGeometry(.07, .07, .14, 20), orange), -.33, 0).rotation.z = Math.PI / 2;
+    add(el, mesh(linkGeo(L2, .19, .12, .15), paint));
+    add(el, mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.05, .11, -.08), new T.Vector3(L2 * .5, .1, -.1), new T.Vector3(L2 - .08, .08, -.08)]), 20, .016, 6), rubber));
+    const wr = add(el, G(), L2);
+    add(wr, mesh(new T.SphereGeometry(.075, 20, 14), graphite));
+    add(wr, mesh(new T.CylinderGeometry(.065, .07, .1, 24), paint), .07).rotation.z = Math.PI / 2;
+    add(wr, mesh(new T.CylinderGeometry(.07, .07, .02, 24), M.chrome), .13).rotation.z = Math.PI / 2;
+    add(wr, mesh(new T.TorusGeometry(.07, .008, 6, 32), stripMat, false), .125).rotation.y = Math.PI / 2;
+    add(wr, mesh(new RoundedBoxGeometry(.08, .1, .24, 2, .02), graphite), .18);
+    const fingers = [];
+    for (const z2 of [-1, 1]) { const f = add(wr, G(), .2, 0, z2 * .08);
+      add(f, mesh(new RoundedBoxGeometry(.13, .05, .028, 2, .01), M.steel), .06);
+      add(f, mesh(new T.BoxGeometry(.06, .052, .012), rubber), .1, 0, -z2 * .018); fingers.push(f); }
+    // counterbalance piston between turret and upper arm
+    const barrel = add(scene, mesh(new T.CylinderGeometry(.045, .045, 1, 16), graphite)), rod = add(scene, mesh(new T.CylinderGeometry(.022, .022, 1, 12), M.chrome));
+    const arm = { side, z, root, yaw, sh, el, wr, fingers, barrel, rod, grip: 0, cur: new T.Vector3(), job: null, park: STOP_X + side * 1.2, off: side * .5 };
+    arm.cur.set(arm.park, DECK_Y + 1.4, z * .5); return arm;
+  }
+  const arms = [makeArm(-1, -1.08, "R-01"), makeArm(1, 1.12, "R-02")];
+  arms[1].park = STOP_X - 1.7; arms[0].park = STOP_X + 1.1;   // the near arm waits off to the side so it never hides the finished piece
+  const _v = new T.Vector3(), _w = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
+  function place(m, a, b) { _v.subVectors(b, a); const l = _v.length(); m.position.copy(a).addScaledVector(_v, .5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(Y, _v.normalize()); }
   function solve(arm, tip) {   // two-bone IK, hand always pointing down
-    arm.root.updateMatrixWorld(); const sw = arm.sh.getWorldPosition(_w);
+    arm.root.updateMatrixWorld(true); const sw = arm.sh.getWorldPosition(_w);
     const wx = tip.x, wy = tip.y + HAND, wz = tip.z, dx = wx - sw.x, dz = wz - sw.z, r = Math.hypot(dx, dz), h = wy - sw.y;
     arm.yaw.rotation.y = Math.atan2(-dz, dx);
     const D = Math.min(L1 + L2 - .002, Math.max(.2, Math.hypot(r, h)));
@@ -263,7 +301,15 @@ export async function run(stage, PG) {
     const a1 = Math.atan2(h, r) + Math.acos(T.MathUtils.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
     const bend = Math.PI - elbow;
     arm.sh.rotation.z = a1; arm.el.rotation.z = -bend; arm.wr.rotation.z = -(a1 - bend) - Math.PI / 2;
-    arm.fingers.forEach((f, i) => f.position.z = (i ? 1 : -1) * (.07 - arm.grip * .035));
+    arm.fingers.forEach((f, i) => f.position.z = (i ? 1 : -1) * (.085 - arm.grip * .04));
+    arm.root.updateMatrixWorld(true);
+    arm.yaw.localToWorld(_a.set(-.3, .3, 0)); arm.sh.localToWorld(_b.set(.5, .1, 0));
+    _v.subVectors(_b, _a); const l = _v.length(), d = _v.clone().normalize();
+    place(arm.barrel, _a, _w.copy(_a).addScaledVector(d, l * .55)); place(arm.rod, _w.copy(_a).addScaledVector(d, l * .5), _b);
+  }
+  function drive(arm, dt) {   // the carriage slides along its rail to keep the arm in reach
+    const want = arm.job ? T.MathUtils.clamp(arm.cur.x + arm.off * .6, -3.6, 2.4) : arm.park;
+    const dx = want - arm.root.position.x, v = 10 * dt; arm.root.position.x += Math.max(-v, Math.min(v, dx * Math.min(1, dt * 12)));
   }
   arms.forEach(a => solve(a, a.cur));
   // floating hologram status screen
@@ -597,8 +643,8 @@ export async function run(stage, PG) {
       k.arm = ai; k.t0 = st; k.t1 = st + .2; k.t2 = st + .52 + (k.gag === "pat" ? .25 : 0); free[ai] = k.t2 + .04; });
     let last = Math.max(end, ...big.map(k => k.t2)) + .02;
     chunks.filter(k => !big.includes(k)).forEach((k, i) => { k.m0 = last + i * .025; k.m1 = k.m0 + .22; });
-    it.chunks = chunks; it.big = big;
-    it.buildEnd = Math.max(last, ...chunks.map(k => k.m1 || 0)) + .05;
+    it.chunks = chunks; it.big = big; it.mv0 = end - .2;
+    it.buildEnd = Math.max(last, ...chunks.map(k => k.m1 || 0), it.mv0 + 1.4) + .05;
     it.gagType = (chunks.find(k => k.gag && big.includes(k)) || {}).gag || "five";
   }
   function pose(k, p, q) { k.c.position.copy(p); k.c.quaternion.copy(q); }
@@ -610,7 +656,7 @@ export async function run(stage, PG) {
     obj.traverse(o => { if (o.isMesh && o.castShadow !== false) o.castShadow = true; });
     const holder = G(); holder.add(obj);
     const hov = add(holder, new T.Mesh(new T.CircleGeometry(.55, 32), additive(g.color, { map: radial, opacity: .35 })), 0, -HOVER + .01); hov.rotation.x = -Math.PI / 2;
-    holder.position.set(STOP_X, DECK_Y + HOVER, 0);
+    holder.position.set(DROP_X, DECK_Y + HOVER, 0);
     const lab = labelSprite(g.title, g.color); lab.visible = false; holder.add(lab);  // the title lives on the menu + hologram now holder.scale.setScalar(S);
     scene.add(holder);
     const it = { holder, obj, lab, hov, g, state: "build", t: 0, color: new T.Color(g.color), base: -.35 + (Math.random() - .5) * .2, spin: 0, vel: 0, poke: -1, gagT: -1 };
@@ -618,10 +664,11 @@ export async function run(stage, PG) {
     plan(it, obj); holder.updateMatrixWorld(true);
     if (reduce) { finish(it); it.state = "show"; } else it.chunks.forEach(k => k.c.visible = false);
     items.push(it);
-    flash = 1; chuteGlow = 1; emit(20, STOP_X, PORTAL_Y - .3, 0, PR * .7, new T.Color(g.color), .8);
+    flash = 1; chuteGlow = 1; emit(20, DROP_X, PORTAL_Y - .3, 0, PR * .7, new T.Color(g.color), .8);
   }
   function stepBuild(it, dt) {
-    const t = it.t;
+    const t = it.t, mv = easeIO((t - it.mv0) / (it.buildEnd - it.mv0));
+    it.holder.position.x = DROP_X + (STOP_X - DROP_X) * mv; it.holder.updateMatrixWorld(true);
     for (const k of it.chunks) {
       if (t < k.d0) { k.c.visible = false; continue; }
       k.c.visible = true;
@@ -641,13 +688,15 @@ export async function run(stage, PG) {
         const e = easeIO((t - k.m0) / .22); _p.lerpVectors(k.rp, k.fp, e); _p.y += Math.sin(e * Math.PI) * .15; _q.slerpQuaternions(k.rq, k.fq, e); pose(k, _p, _q);
         if (e >= 1 && !k.done) { k.done = true; chunkWorld(it, k, _v); emit(3, _v.x, _v.y, _v.z, .05, it.color, -.5); } }
     }
-    // arms follow their part
+    // arms follow their part (and roll over to the pile early so they're ready)
+    arms.forEach((a, i) => { if (it.big.some(k => k.arm === i && t < k.t0 - .02) && (!a.job || a.job.ready)) {
+      a.job = { it, ready: true }; a.cur.lerp(_v.set(it.holder.position.x + a.side * .35, DECK_Y + 1.35, a.z * .4), 1 - Math.pow(.02, dt)); } });
     for (const k of it.big) { const a = arms[k.arm]; if (t < k.t0 - .02 || t > k.t2 + .02) continue;
       chunkWorld(it, k, _w); _w.y += Math.min(k.size.y, .5) * .5 * S;
       if (!a.job || a.job.k !== k) a.job = { it, k, from: a.cur.clone() };
       if (t < k.t1) { const e = easeIO((t - k.t0) / (k.t1 - k.t0)); a.cur.lerpVectors(a.job.from, _w, e); a.cur.y += Math.sin(e * Math.PI) * .25; a.grip = 0; }
       else { a.cur.copy(_w); a.grip = t < k.t2 - .03 ? 1 : 0; if (t >= k.t2) a.job = null; } }
-    if (t >= it.buildEnd) { finish(it); it.state = "show"; it.t = 0; it.gagT = 0; PG.sfx.ding(); drawScreen(it.g.title, 1, it.g.color, "ASSEMBLED"); }
+    if (t >= it.buildEnd) { finish(it); it.state = "show"; it.t = 0; it.gagT = 0; PG.sfx.ding(); flashPad = 1; drawScreen(it.g.title, 1, it.g.color, "ASSEMBLED"); }
   }
   // little shows the arms put on once the piece is built
   function stepGag(it, dt) {
@@ -706,8 +755,8 @@ export async function run(stage, PG) {
     renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
     renderer.setSize(w, h, false); composer.setSize(w, h);
     camera.aspect = w / h; narrow = camera.aspect < 1.25;
-    const halfW = narrow ? 2.6 : 6.4, halfH = narrow ? 2.25 : 2.6;
-    target.set(narrow ? STOP_X + .45 : .5, narrow ? 1.95 : 2.0, 0);
+    const halfW = narrow ? 2.75 : 6.4, halfH = narrow ? 2.25 : 2.6;
+    target.set(narrow ? .45 : .5, narrow ? 1.95 : 2.0, 0);
     S = narrow ? 1.15 : 1.35; pad.scale.setScalar(S); if (launchT < 0) beam.scale.set(S, 1, S);
     const vt = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
     const dist = Math.min(20, Math.max(halfH / vt, halfW / (vt * camera.aspect)));
@@ -765,7 +814,7 @@ export async function run(stage, PG) {
     if (fs.busy) {
       fs.t += dt; const p = Math.min(1, fs.t / prodTime); charge = p;
       if (Math.floor(fs.t * 15) !== Math.floor((fs.t - dt) * 15)) drawScreen(fs.g.title, p, fs.color, "FABRICATING");
-      if (Math.random() < .4) emit(1, STOP_X, PORTAL_Y - .1, 0, PR * .8, accent, -.3);
+      if (Math.random() < .4) emit(1, DROP_X, PORTAL_Y - .1, 0, PR * .8, accent, -.3);
       if (p >= 1) { fs.busy = false; spawn(fs.g); PG.sfx.clunk(); }
     }
     spin += ((fs.busy ? 6 : .5) - spin) * .06;
@@ -775,7 +824,7 @@ export async function run(stage, PG) {
     pulses.forEach(p => { const k = (time * (fs.busy ? 1.6 : .35) + p.userData.o) % 1; p.position.x = boomA.x - k * BL; p.material.opacity = (fs.busy ? .9 : .25) * Math.sin(k * Math.PI); });
     chuteGlow *= Math.pow(.25, dt); chute.material.opacity = chuteGlow * .35 + charge * .12;
     // arms: idle sway when they have nothing to do
-    for (const a of arms) { if (!a.job) { _v.copy(a.rest); _v.y += Math.sin(time * 1.3 + a.side) * .04; _v.x += Math.sin(time * .7 + a.side * 2) * .05; a.cur.lerp(_v, 1 - Math.pow(.02, dt)); a.grip *= .8; } solve(a, a.cur); }
+    for (const a of arms) { drive(a, dt); if (!a.job) { _v.set(a.root.position.x - a.side * .25, DECK_Y + 1.4, a.z * .45); _v.y += Math.sin(time * 1.3 + a.side) * .04; _v.x += Math.sin(time * .7 + a.side * 2) * .05; a.cur.lerp(_v, 1 - Math.pow(.02, dt)); a.grip *= .8; } solve(a, a.cur); }
     rimMat.emissiveIntensity = 2.6 + charge * 2 + flash * 3;
     portalLight.intensity = 2 + charge * 5 + flash * 10;
     stripMat.emissiveIntensity = 2.2 + charge * 2;
@@ -793,7 +842,7 @@ export async function run(stage, PG) {
       if (it.state !== "build") it.obj.userData.tick && it.obj.userData.tick(time);
       const bob = Math.sin(time * 2 + k) * .025;
       if (it.state === "build") {
-        h.position.y = DECK_Y + HOVER; stepBuild(it, dt);
+        h.position.y = DECK_Y + HOVER; stepBuild(it, dt); if (it.t > it.mv0 && it.state === "build") moving = 1;
       } else if (it.state === "show") {
         show = it; stepGag(it, dt);
         // toy physics: spin momentum from drags/pokes, a hop + squash on each poke
@@ -842,10 +891,11 @@ export async function run(stage, PG) {
     itemLight.position.set(STOP_X + .4, DECK_Y + 1.1, 1);
     if (show) { itemLight.color.copy(show.color); itemLight.intensity += (4 - itemLight.intensity) * .08;
       const s = (time * .45) % 1; scanRing.position.y = .05 + s * 1.45; scanRing.material.color.copy(show.color); scanRing.material.opacity = .45 * Math.sin(s * Math.PI);
-      padRing.scale.setScalar(1 + Math.sin(time * 3) * .03 + flashPad * .25); flashPad *= .9;
+      padRing.scale.setScalar(1 + Math.sin(time * 3) * .03 + flashPad * .25);
       if (launchT < 0) { beam.material.color.copy(show.color); beam.material.opacity += (.16 - beam.material.opacity) * .05; }
     } else if (launchT < 0) { itemLight.intensity *= .9; scanRing.material.opacity *= .85; beam.material.opacity *= .85; }
     if (!show && hint) hint.material.opacity *= .8;
+    finMat.emissiveIntensity = .25 + flashPad * 1.6; flashPad *= Math.pow(.15, dt);
 
     for (const s of sparks) if (s.userData.life > 0) { const u = s.userData; u.life -= dt * 1.6;
       s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; u.vy -= dt * .8;
