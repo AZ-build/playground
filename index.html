@@ -214,6 +214,8 @@ const sfx = {
   clunk: () => { tone(85, .2, "triangle", .14, 45); tone(1800, .04, "square", .01); },
   ding: () => { tone(988, .25, "sine", .04); tone(1480, .35, "sine", .03, 0, .08); },
   snap: () => { tone(160, .18, "sawtooth", .06, 70); tone(900, .05, "square", .02, 300, .02); },
+  clang: () => { tone(1900 + Math.random() * 500, .09, "square", .02, 900); tone(240, .12, "triangle", .05, 120); },
+  chirp: () => { tone(700, .09, "sine", .05, 1300); tone(1300, .12, "sine", .04, 900, .1); },
   boop: () => { const f = 380 + Math.random() * 260; tone(f, .16, "sine", .06, f * 2.2); tone(f * 3, .05, "triangle", .015, 0, .02); },
   play: () => { tone(440, .12, "square", .03, 880); tone(880, .25, "square", .03, 1760, .1); }
 };
@@ -324,7 +326,7 @@ addEventListener("pg:ready", () => setTimeout(boot, 350)); setTimeout(boot, 4000
 <script type="module">
 /* ===================== THE FORGE (three.js, see lab.js) ===================== */
 const stage = document.getElementById("stage");
-try { const { run } = await import("./lab.js?v=6"); await run(stage, window.PG); }
+try { const { run } = await import("./lab.js?v=7"); await run(stage, window.PG); }
 catch (err) { console.warn("3D lab offline:", err); stage.classList.add("nogl"); dispatchEvent(new Event("pg:ready")); }
 </script>
 </body>

@@ -84,30 +84,79 @@ export async function run(stage, PG) {
   const itemLight = new T.PointLight(0x3ef6ff, 0, 4, 2); scene.add(itemLight);
   const portalLight = new T.PointLight(0x3ef6ff, 2, 4.5, 2); scene.add(portalLight);
 
-  /* ---------- room: glossy hex floor, panelled back wall ---------- */
-  const HS = 64, HW = Math.round(Math.sqrt(3) * HS), HH = HS * 3;
-  const hexDraw = (lines) => (x, w, h) => {
-    x.fillStyle = lines ? "#000" : "#0b0c10"; x.fillRect(0, 0, w, h);
-    if (!lines) { for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .03})`; x.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }
-    x.strokeStyle = lines ? "rgba(70,190,220,.55)" : "rgba(0,0,0,.85)"; x.lineWidth = lines ? 1.4 : 3;
-    for (let j = -1; j <= 3; j++) for (let i = -1; i <= 2; i++) {
-      const cx = i * w + (j & 1 ? w / 2 : 0), cy = j * 1.5 * HS; x.beginPath();
-      for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3, px = cx + Math.cos(a) * HS * .97, py = cy + Math.sin(a) * HS * .97; k ? x.lineTo(px, py) : x.moveTo(px, py); }
-      x.closePath(); x.stroke(); }
+  /* ---------- room: poured-concrete station wall, polished concrete floor, a viewport to space ---------- */
+  const concImg = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = new URL("./assets/concrete.png", import.meta.url).href; });
+  const hsh = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  function concrete(x, w, h, tone, blot) {
+    x.fillStyle = tone; x.fillRect(0, 0, w, h);
+    if (concImg) { x.globalAlpha = .55; x.globalCompositeOperation = "overlay"; for (let i = 0; i < w; i += 256) for (let j = 0; j < h; j += 256) x.drawImage(concImg, i, j); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; }
+    for (let i = 0; i < blot; i++) { const r = 20 + hsh(i * 3.1) * 90, g = x.createRadialGradient(0, 0, 0, 0, 0, r); const v = hsh(i * 7.7) > .5 ? 255 : 0;
+      g.addColorStop(0, `rgba(${v},${v},${v},.05)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); x.save(); x.translate(hsh(i) * w, hsh(i * 1.7) * h); x.fillStyle = g; x.fillRect(-r, -r, r * 2, r * 2); x.restore(); }
+    const id = x.getImageData(0, 0, w, h), d = id.data; for (let i = 0; i < d.length; i += 4) { const k = (Math.random() - .5) * 10; d[i] += k; d[i + 1] += k; d[i + 2] += k; } x.putImageData(id, 0, 0);
+  }
+  // wall: 4 x 2 poured panels per tile (1.6 x 1.9 m each), seams + form-tie holes, bump map for real relief
+  const PW = 256, PH = 304, WT = [PW * 4, PH * 2];
+  const wallDraw = (bump) => (x, w, h) => {
+    if (bump) { x.fillStyle = "#808080"; x.fillRect(0, 0, w, h); } else { concrete(x, w, h, "#55585e", 60);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { x.fillStyle = `rgba(${hsh(i + j * 4) > .5 ? 255 : 0},${hsh(i + j * 4) > .5 ? 255 : 0},${hsh(i + j * 4) > .5 ? 255 : 0},${.03 + hsh(i * 9.7 + j) * .05})`; x.fillRect(i * PW, j * PH, PW, PH); } }
+    for (let i = 0; i <= 4; i++) { x.fillStyle = bump ? "#000" : "rgba(0,0,0,.8)"; x.fillRect(i * PW - 3, 0, 6, h); }
+    for (let j = 0; j <= 2; j++) { x.fillStyle = bump ? "#000" : "rgba(0,0,0,.8)"; x.fillRect(0, j * PH - 3, w, 6); }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) for (const fx of [.25, .75]) for (const fy of [.28, .72]) {
+      const hx = i * PW + PW * fx, hy = j * PH + PH * fy; x.fillStyle = bump ? "#101010" : "rgba(0,0,0,.75)"; x.beginPath(); x.arc(hx, hy, 6, 0, 7); x.fill();
+      if (!bump) { x.strokeStyle = "rgba(255,255,255,.12)"; x.lineWidth = 1.5; x.beginPath(); x.arc(hx, hy + 1, 7, .15 * Math.PI, .85 * Math.PI); x.stroke(); } }
   };
-  const floorMat = new T.MeshStandardMaterial({ map: canvasTex(HW, HH, hexDraw(false), [22, 13]), emissive: 0xffffff, emissiveIntensity: .09,
-    emissiveMap: canvasTex(HW, HH, hexDraw(true), [22, 13]), metalness: .6, roughness: .32, envMapIntensity: .35 });
+  const wallMat = new T.MeshStandardMaterial({ map: canvasTex(...WT, wallDraw(false), [40 / 6.4, 14 / 3.8]), bumpMap: canvasTex(...WT, wallDraw(true), [40 / 6.4, 14 / 3.8]), bumpScale: 3, roughness: .88, metalness: 0, envMapIntensity: .25 });
+  wallMat.bumpMap.colorSpace = T.NoColorSpace;
+  const wall = mesh(new T.PlaneGeometry(40, 14), wallMat, false); wall.position.set(0, 7, -3.6); scene.add(wall);
+  // polished concrete floor, saw-cut into 2 m slabs; low roughness so the neon and lights reflect in it
+  const floorMat = new T.MeshStandardMaterial({ map: canvasTex(512, 512, (x, w, h) => { concrete(x, w, h, "#2c2e33", 40);
+    x.fillStyle = "rgba(0,0,0,.85)"; x.fillRect(0, 0, w, 3); x.fillRect(0, 0, 3, h); x.fillStyle = "rgba(255,255,255,.05)"; x.fillRect(0, 3, w, 1); x.fillRect(3, 0, 1, h); }, [20, 20]),
+    roughness: .26, metalness: .25, envMapIntensity: .5 });
   const floor = mesh(new T.PlaneGeometry(40, 40), floorMat, false); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const wallTex = (em) => canvasTex(512, 256, (x, w, h) => {
-    x.fillStyle = em ? "#000" : "#0a0b0f"; x.fillRect(0, 0, w, h);
-    x.strokeStyle = em ? "#000" : "#050608"; x.lineWidth = 4;
-    for (let i = 0; i <= w; i += 128) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); }
-    x.beginPath(); x.moveTo(0, 170); x.lineTo(w, 170); x.stroke();
-  }, [8, 1]);
-  const wall = mesh(new T.PlaneGeometry(40, 14), new T.MeshStandardMaterial({ map: wallTex(false), emissiveMap: wallTex(true), emissive: 0xffffff, emissiveIntensity: .8, metalness: .3, roughness: .7, envMapIntensity: .2 }), false);
-  wall.position.set(0, 7, -3.6); scene.add(wall);
-  for (const [c, x, y, h] of [[0x3ef6ff, -6.2, 2.6, 3.2], [0xff3fb4, 7.4, 3.4, 3.6], [0x3ef6ff, 9.2, 2.2, 2.2]]) {
-    const t = mesh(new T.CapsuleGeometry(.03, h, 4, 8), glow(c, 1.6), false); t.position.set(x, y, -3.5); scene.add(t); }
+  // wall/floor junction: a steel kick plate and the long cyan strip that runs along the whole wall (like Bounce Lab)
+  add(scene, mesh(new T.BoxGeometry(40, .28, .08), M.dark, false), 0, .14, -3.56);
+  const wallStripMat = glow(0x3ef6ff, 2.2);
+  add(scene, mesh(new T.BoxGeometry(40, .025, .03), wallStripMat, false), 0, 1.55, -3.55);
+  const washTex = canvasTex(16, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  add(scene, new T.Mesh(new T.PlaneGeometry(40, .9), additive(0x3ef6ff, { map: washTex, opacity: .14 })), 0, 1.55, -3.58);
+  // neon tube fixtures bolted to the wall, each washing light onto the concrete
+  const tubes = [];
+  for (const [c, x, y, len, vert] of [[0xff3fb4, -5.2, 3.3, 2.6, 0], [0x3ef6ff, 6.3, 3.0, 2.2, 1], [0xffaa33, -8.4, 2.6, 1.8, 1], [0x3ef6ff, 9.5, 4.2, 2.8, 0]]) {
+    const g = add(scene, G(), x, y, -3.5); if (vert) g.rotation.z = Math.PI / 2;
+    const m = glow(c, 2.6); add(g, mesh(new T.CapsuleGeometry(.028, len, 4, 10), m, false)).rotation.z = Math.PI / 2;
+    for (const s2 of [-1, 1]) add(g, mesh(new T.BoxGeometry(.05, .1, .1), M.dark), s2 * len * .42, 0, -.03);
+    const w = add(g, new T.Mesh(new T.PlaneGeometry(len + 1.4, 1.4), additive(c, { map: radial, opacity: .22 })), 0, 0, -.06);
+    tubes.push({ m, w, base: 2.6 });
+  }
+  // space-station viewport: a deep steel-framed window looking out at stars and a slow planet
+  const VW = 3.4, VH = 1.5, vp = add(scene, G(), -2.9, 3.35, -3.22);
+  const spaceTex = canvasTex(1024, 512, (x, w, h) => { x.fillStyle = "#020309"; x.fillRect(0, 0, w, h);
+    const n = x.createRadialGradient(w * .3, h * .4, 10, w * .3, h * .4, w * .45); n.addColorStop(0, "rgba(90,60,170,.55)"); n.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = n; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { const b = Math.random(); x.fillStyle = `rgba(${200 + b * 55},${210 + b * 45},255,${.45 + b * .55})`; const s = b > .97 ? 3 : b > .8 ? 2 : 1.3; x.fillRect(Math.random() * w, Math.random() * h, s, s); } }, [1, 1]);
+  spaceTex.wrapS = T.RepeatWrapping;
+  const space = add(vp, new T.Mesh(new T.PlaneGeometry(VW, VH), basic(0xffffff, { map: spaceTex, toneMapped: false })), 0, 0, -.32);
+  spaceTex.repeat.set(VW / VH / 2, 1);
+  const planet = add(vp, new T.Mesh(new T.CircleGeometry(1.1, 64), basic(0xffffff, { transparent: true, toneMapped: false, map: canvasTex(512, 512, (x, w, h) => {
+    x.beginPath(); x.arc(256, 256, 250, 0, 7); x.clip();
+    const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#5fa8d8"); g.addColorStop(.45, "#2a4f8a"); g.addColorStop(1, "#05070f"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(255,255,255,${.04 + Math.random() * .08})`; x.fillRect(0, 40 + i * 32 + Math.random() * 10, w, 6 + Math.random() * 10); }
+    const sh = x.createRadialGradient(360, 360, 60, 330, 330, 330); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(.6, "rgba(0,0,0,.6)"); sh.addColorStop(1, "rgba(0,0,0,.95)"); x.fillStyle = sh; x.fillRect(0, 0, w, h); }) })), .75, -.55, -.3);
+  // the planet is clipped to the window opening
+  renderer.localClippingEnabled = true;
+  const vx = vp.position.x, vy = vp.position.y, clip = [new T.Plane(new T.Vector3(1, 0, 0), -(vx - VW / 2)), new T.Plane(new T.Vector3(-1, 0, 0), vx + VW / 2),
+    new T.Plane(new T.Vector3(0, 1, 0), -(vy - VH / 2)), new T.Plane(new T.Vector3(0, -1, 0), vy + VH / 2)];
+  planet.material.clippingPlanes = clip;
+  for (const [w2, h2, d, xx, yy, zz] of [[VW + .24, .12, .4, 0, VH / 2 + .06, -.12], [VW + .24, .12, .4, 0, -VH / 2 - .06, -.12], [.12, VH, .4, -VW / 2 - .06, 0, -.12], [.12, VH, .4, VW / 2 + .06, 0, -.12]]) add(vp, mesh(new T.BoxGeometry(w2, h2, d), M.steel), xx, yy, zz);
+  for (const [xx, yy, ww, hh] of [[0, -VH / 2 - .1, VW + .5, .06], [0, VH / 2 + .1, VW + .5, .06]]) add(vp, mesh(new T.BoxGeometry(ww, hh, .08), M.dark), xx, yy, .02);
+  add(vp, mesh(new T.BoxGeometry(VW + .5, VH + .5, .3), M.dark, false), 0, 0, -.5);
+  add(vp, mesh(new T.BoxGeometry(.05, VH, .05), M.dark), -VW / 6, 0, -.05); add(vp, mesh(new T.BoxGeometry(.05, VH, .05), M.dark), VW / 6, 0, -.05);
+  add(vp, new T.Mesh(new T.PlaneGeometry(VW, VH), new T.MeshPhysicalMaterial({ color: 0x223344, transparent: true, opacity: .12, roughness: .05, metalness: .1, envMapIntensity: 1.5 })), 0, 0, -.06);
+  add(vp, mesh(new T.BoxGeometry(VW + .2, .02, .03), glow(0x3ef6ff, 1.6), false), 0, -VH / 2 - .17, .07);
+  const streak = add(vp, new T.Mesh(new T.PlaneGeometry(.5, .012), additive(0xffffff, { opacity: 0, clippingPlanes: clip })), 0, 0, -.31);
+  // ceiling: dark structural beams receding toward the wall for depth
+  for (let z = -3.2; z < 3; z += 1.5) add(scene, mesh(new T.BoxGeometry(40, .35, .22), M.dark, false), 0, 7.2, z);
+  const wallWash = [];
+  for (const x of [-5.5, -1, 3.6, 8]) { const sp = new T.SpotLight(0xd6e2ff, 28, 12, .45, .8, 1.4); sp.position.set(x, 6.8, -2.2); sp.target.position.set(x, 1.5, -3.6); scene.add(sp, sp.target); wallWash.push(sp); }
 
   /* ---------- layout ---------- */
   const DECK_Y = .85, TRACK_L = -4.9, PORTAL_X = 2.55, FORGE_X = 3.95, STOP_X = -.55, HOVER = .16;
@@ -120,22 +169,24 @@ export async function run(stage, PG) {
   const track = G(); scene.add(track);
   add(track, mesh(new RoundedBoxGeometry(TLEN, .14, TW, 3, .05), M.gloss), TMID, DECK_Y - .07);
   add(track, mesh(new RoundedBoxGeometry(TLEN - .1, .06, TW - .5, 2, .02), M.dark, false), TMID, DECK_Y - .17);
-  const chevTex = canvasTex(128, 64, (x, w, h) => { x.strokeStyle = "#fff"; x.lineWidth = 9; x.lineCap = "round"; x.lineJoin = "round";
-    x.beginPath(); x.moveTo(78, 12); x.lineTo(50, 32); x.lineTo(78, 52); x.stroke(); }, [TLEN / .42, 1]);
-  const lane = add(track, new T.Mesh(new T.PlaneGeometry(TLEN - .3, .26), tint(additive(0x3ef6ff, { map: chevTex, opacity: .45 }))), TMID + .1, DECK_Y + .003);
+  // a real rubber belt with cross ribs, running on rollers, with thin neon guide lines either side
+  const chevTex = canvasTex(64, 256, (x, w, h) => { x.fillStyle = "#17181b"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .04})`; x.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+    x.fillStyle = "#26282d"; x.fillRect(0, 0, 18, h); x.fillStyle = "rgba(0,0,0,.6)"; x.fillRect(18, 0, 5, h); x.fillStyle = "rgba(255,255,255,.06)"; x.fillRect(0, 0, 2, h); }, [TLEN / .28, 1]);
+  const lane = add(track, mesh(new T.PlaneGeometry(TLEN - .25, TW - .34), new T.MeshStandardMaterial({ map: chevTex, roughness: .78, metalness: .05 }), false), TMID, DECK_Y + .004);
   lane.rotation.x = -Math.PI / 2;
   const laneEdge = tint(glow(0x3ef6ff, 1.8));
-  for (const z of [-.17, .17]) add(track, mesh(new T.BoxGeometry(TLEN - .3, .006, .012), laneEdge, false), TMID + .1, DECK_Y + .003, z);
+  for (const z of [-1, 1]) add(track, mesh(new T.BoxGeometry(TLEN - .3, .008, .014), laneEdge, false), TMID, DECK_Y + .005, z * (TW / 2 - .16));
   for (const s of [-1, 1]) {
     const r = add(track, mesh(new T.CapsuleGeometry(.055, TLEN - .12, 6, 16), M.steel), TMID, DECK_Y + .05, s * (TW / 2 - .04)); r.rotation.z = Math.PI / 2;
     add(track, mesh(new T.BoxGeometry(TLEN - .2, .02, .02), tint(glow(0x3ef6ff, 2.4)), false), TMID, DECK_Y - .15, s * (TW / 2 - .01));
   }
   // chase lights along both rails
   const NODES = Math.floor((TLEN - .4) / .38), nodeX = [];
-  const nodes = new T.InstancedMesh(new T.BoxGeometry(.09, .018, .035), basic(0xffffff, { toneMapped: false }), NODES * 2);
+  const nodes = new T.InstancedMesh(new T.BoxGeometry(.07, .012, .03), basic(0xffffff, { toneMapped: false }), NODES * 2);
   const tmpM = new T.Matrix4(), tmpC = new T.Color();
   for (let i = 0; i < NODES; i++) { const x = TRACK_L + .3 + i * .38; nodeX.push(x);
-    for (const s of [0, 1]) { tmpM.makeTranslation(x, DECK_Y + .002, (s ? 1 : -1) * (TW / 2 - .16)); nodes.setMatrixAt(i * 2 + s, tmpM); nodes.setColorAt(i * 2 + s, tmpC.set(0)); } }
+    for (const s of [0, 1]) { tmpM.makeTranslation(x, DECK_Y + .108, (s ? 1 : -1) * (TW / 2 - .04)); nodes.setMatrixAt(i * 2 + s, tmpM); nodes.setColorAt(i * 2 + s, tmpC.set(0)); } }
   track.add(nodes);
   // hover pylons
   for (let x = TRACK_L + .9; x < PORTAL_X - .8; x += 2.3) {
@@ -229,7 +280,7 @@ export async function run(stage, PG) {
 
   /* ---------- two industrial robot arms on rails (one behind the track, one in front) ---------- */
   const L1 = 1.2, L2 = 1.1, HAND = .3;
-  const paint = std({ color: 0xb9bdc5, metalness: .2, roughness: .5, envMapIntensity: .55 });
+  const paint = std({ color: 0x4a4f58, metalness: .7, roughness: .28, envMapIntensity: .9 });
   const graphite = std({ color: 0x2b2e35, metalness: .6, roughness: .38 });
   const rubber = std({ color: 0x0e0f12, metalness: 0, roughness: .75 });
   const orange = std({ color: 0xff7a1a, metalness: .2, roughness: .45 });
@@ -238,7 +289,7 @@ export async function run(stage, PG) {
   function linkGeo(len, h0, h1, depth) {
     const sh = new T.Shape(); sh.absarc(0, 0, h0 / 2, Math.PI / 2, Math.PI * 1.5); sh.lineTo(len, -h1 / 2); sh.absarc(len, 0, h1 / 2, -Math.PI / 2, Math.PI / 2); sh.lineTo(0, h0 / 2);
     const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 3, curveSegments: 16 }); g.translate(0, 0, -depth / 2); return g; }
-  const decal = (txt) => new T.MeshBasicMaterial({ transparent: true, map: canvasTex(256, 64, (x) => { x.font = "700 44px 'Chakra Petch', sans-serif"; x.fillStyle = "#30343c"; x.fillText(txt, 8, 48);
+  const decal = (txt) => new T.MeshBasicMaterial({ transparent: true, map: canvasTex(256, 64, (x) => { x.font = "700 44px 'Chakra Petch', sans-serif"; x.fillStyle = "#c9d2dc"; x.fillText(txt, 8, 48);
     x.fillStyle = "#ff7a1a"; x.fillRect(200, 18, 46, 30); }) });
   for (const z of [-1.08, 1.12]) {   // floor rails the arms slide on
     for (const dz of [-.16, .16]) add(scene, mesh(new T.BoxGeometry(6.6, .06, .06), M.steel), -.6, .06, z + dz);
@@ -285,22 +336,23 @@ export async function run(stage, PG) {
       add(f, mesh(new T.BoxGeometry(.06, .052, .012), rubber), .1, 0, -z2 * .018); fingers.push(f); }
     // counterbalance piston between turret and upper arm
     const barrel = add(scene, mesh(new T.CylinderGeometry(.045, .045, 1, 16), graphite)), rod = add(scene, mesh(new T.CylinderGeometry(.022, .022, 1, 12), M.chrome));
-    const arm = { side, z, root, yaw, sh, el, wr, fingers, barrel, rod, grip: 0, cur: new T.Vector3(), job: null, park: STOP_X + side * 1.2, off: side * .5 };
+    const arm = { side, z, root, yaw, sh, el, wr, fingers, barrel, rod, grip: 0, ha: -Math.PI / 2, roll: 0, look: null, cur: new T.Vector3(), job: null, park: STOP_X + side * 1.2, off: side * .5 };
     arm.cur.set(arm.park, DECK_Y + 1.4, z * .5); return arm;
   }
   const arms = [makeArm(-1, -1.08, "R-01"), makeArm(1, 1.12, "R-02")];
-  arms[1].park = STOP_X - 1.7; arms[0].park = STOP_X + 1.1;   // the near arm waits off to the side so it never hides the finished piece
+  arms[0].park = DROP_X - .9; arms[1].park = DROP_X + .4;   // both wait at the start, by the portal   // the near arm waits off to the side so it never hides the finished piece
   const _v = new T.Vector3(), _w = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
   function place(m, a, b) { _v.subVectors(b, a); const l = _v.length(); m.position.copy(a).addScaledVector(_v, .5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(Y, _v.normalize()); }
-  function solve(arm, tip) {   // two-bone IK, hand always pointing down
+  function solve(arm, tip, ha = -Math.PI / 2, roll = 0) {   // two-bone IK; ha = hand pitch (-90deg = pointing down)
     arm.root.updateMatrixWorld(true); const sw = arm.sh.getWorldPosition(_w);
-    const wx = tip.x, wy = tip.y + HAND, wz = tip.z, dx = wx - sw.x, dz = wz - sw.z, r = Math.hypot(dx, dz), h = wy - sw.y;
+    let hx = tip.x - sw.x, hz = tip.z - sw.z; const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
+    const wx = tip.x - hx * Math.cos(ha) * HAND, wy = tip.y - Math.sin(ha) * HAND, wz = tip.z - hz * Math.cos(ha) * HAND, dx = wx - sw.x, dz = wz - sw.z, r = Math.hypot(dx, dz), h = wy - sw.y;
     arm.yaw.rotation.y = Math.atan2(-dz, dx);
     const D = Math.min(L1 + L2 - .002, Math.max(.2, Math.hypot(r, h)));
     const elbow = Math.acos(T.MathUtils.clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
     const a1 = Math.atan2(h, r) + Math.acos(T.MathUtils.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
     const bend = Math.PI - elbow;
-    arm.sh.rotation.z = a1; arm.el.rotation.z = -bend; arm.wr.rotation.z = -(a1 - bend) - Math.PI / 2;
+    arm.sh.rotation.z = a1; arm.el.rotation.z = -bend; arm.wr.rotation.z = ha - (a1 - bend); arm.wr.rotation.x = roll;
     arm.fingers.forEach((f, i) => f.position.z = (i ? 1 : -1) * (.085 - arm.grip * .04));
     arm.root.updateMatrixWorld(true);
     arm.yaw.localToWorld(_a.set(-.3, .3, 0)); arm.sh.localToWorld(_b.set(.5, .1, 0));
@@ -609,6 +661,7 @@ export async function run(stage, PG) {
   function release(it) { for (const a of arms) if (a.job && a.job.it === it) { a.job = null; a.grip = 0; } }
   function produce(g) {
     for (const it of items) if (it.state === "build" || it.state === "show") { release(it); it.state = "leave"; it.t = 0; }
+    stopFight(); arms.forEach(a => { a.look = null; if (a.job && a.job.look) a.job = null; });
     fs = { t: 0, busy: true, g, color: g.color }; wantColor.set(g.color); PG.sfx.whir();
   }
   const rq = () => new T.Quaternion().setFromEuler(new T.Euler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3));
@@ -785,10 +838,19 @@ export async function run(stage, PG) {
     flashPad = 1; PG.sfx.boop && PG.sfx.boop();
     if (!hintGone) { hintGone = true; try { localStorage.setItem("pg-poked", "1"); } catch (e) {} }
   }
-  el.addEventListener("pointerdown", e => { const it = pieceAt(e); if (!it) return;
+  function armAt(e) {
+    const r = el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
+    let best = null, bd = 1e9; arms.forEach(a => { const h = ray.intersectObject(a.root, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = a; } }); return best ? { a: best, d: bd } : null;
+  }
+  el.addEventListener("pointerdown", e => {
+    const hitArm = armAt(e), it = pieceAt(e);
+    if (hitArm && (!it || hitArm.d < camera.position.distanceTo(it.holder.position))) { const a = hitArm.a;
+      if (a.job && !a.job.fight && !a.job.look) return;   // busy building
+      stopFight(); idleT = -4; a.look = a.look ? { t: .4, n: a.look.n + 1 } : { t: 0, n: 1 }; PG.sfx.chirp(); return; }
+    if (!it) return;
     drag = { it, x: e.clientX, pts: [[e.clientX, performance.now()]], k: 0, s0: it.spin, moved: false }; it.vel = 0; el.setPointerCapture(e.pointerId); });
   el.addEventListener("pointermove", e => {
-    if (!drag) { el.style.cursor = pieceAt(e) ? "grab" : ""; return; }
+    if (!drag) { el.style.cursor = pieceAt(e) ? "grab" : armAt(e) ? "pointer" : ""; return; }
     const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true;
     const k = 6 / el.clientWidth * (narrow ? 1.6 : 2.6), now = performance.now();
     drag.it.spin = drag.s0 + dx * k; drag.k = k;
@@ -798,6 +860,24 @@ export async function run(stage, PG) {
     if (!moved) poke(it); else { it.vel = Math.max(-25, Math.min(25, (b[0] - a[0]) * drag_k / Math.max(.016, (b[1] - a[1]) / 1000))); if (!hintGone) { hintGone = true; try { localStorage.setItem("pg-poked", "1"); } catch (e) {} } } };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   let flashPad = 0;
+
+  /* ---------- bored arms play-fight ---------- */
+  let idleT = 0, fight = null; const _c = new T.Vector3();
+  function startFight() { fight = { t: 0, beat: -1, dur: 4 + Math.random() * 2.5, x: (arms[0].park + arms[1].park) / 2 - .2, o: [] }; arms.forEach(a => { a.job = { fight: true }; a.fightHa = .2; a.fightRoll = 0; }); }
+  function stopFight() { if (!fight) return; fight = null; idleT = -6 - Math.random() * 8; arms.forEach(a => { if (a.job && a.job.fight) a.job = null; }); }
+  function stepFight(dt) {
+    const F = fight; F.t += dt; const B = .42, beat = Math.floor(F.t / B), ph = (F.t % B) / B;
+    if (beat !== F.beat) { F.beat = beat; F.hit = false; F.knock = Math.random() < .25 ? (Math.random() < .5 ? 0 : 1) : -1;
+      F.o = [0, 1].map(() => new T.Vector3((Math.random() - .5) * .3, (Math.random() - .5) * .35, 0)); F.m = new T.Vector3((Math.random() - .5) * .25, (Math.random() - .5) * .2, 0); }
+    const c = _c.set(F.x, DECK_Y + 1.55 + Math.sin(F.t * 1.7) * .1, 0);
+    const strike = ph < .5 ? 0 : ph < .62 ? (ph - .5) / .12 : Math.max(0, 1 - (ph - .62) / .38);
+    if (ph >= .62 && !F.hit) { F.hit = true; PG.sfx.clang(); emit(14, c.x + F.m.x, c.y + F.m.y, 0, .05, accent, -1.6); flash = .5;
+      if (F.knock >= 0) arms[F.knock].root.position.x += arms[F.knock].side * .12; }
+    arms.forEach((a, i) => { const s2 = i ? 1 : -1, kb = F.knock === i && ph > .62 ? (1 - strike) * .35 : 0;
+      _v.copy(c).add(F.o[i]).add(_b.set(s2 * (.42 + kb), kb * .5, s2 * .35)); _a.copy(c).add(F.m).add(_b.set(s2 * .1, 0, s2 * .05));
+      a.cur.lerp(_w.lerpVectors(_v, _a, strike), 1 - Math.pow(.0003, dt)); a.fightHa = strike > .3 ? -.15 : .25; a.fightRoll = Math.sin(F.t * 9 + i) * .5; a.grip = strike > .5 ? 1 : 0; });
+    if (F.t > F.dur) stopFight();
+  }
 
   /* ---------- loop ---------- */
   const clock = new T.Clock(); let time = 0;
@@ -824,7 +904,28 @@ export async function run(stage, PG) {
     pulses.forEach(p => { const k = (time * (fs.busy ? 1.6 : .35) + p.userData.o) % 1; p.position.x = boomA.x - k * BL; p.material.opacity = (fs.busy ? .9 : .25) * Math.sin(k * Math.PI); });
     chuteGlow *= Math.pow(.25, dt); chute.material.opacity = chuteGlow * .35 + charge * .12;
     // arms: idle sway when they have nothing to do
-    for (const a of arms) { drive(a, dt); if (!a.job) { _v.set(a.root.position.x - a.side * .25, DECK_Y + 1.4, a.z * .45); _v.y += Math.sin(time * 1.3 + a.side) * .04; _v.x += Math.sin(time * .7 + a.side * 2) * .05; a.cur.lerp(_v, 1 - Math.pow(.02, dt)); a.grip *= .8; } solve(a, a.cur); }
+    // personalities: bored arms start a play-fight; a tapped arm turns to look at you
+    const busy = fs.busy || items.some(x => x.state === "build" || x.gagT >= 0) || arms.some(a => a.job && !a.job.fight);
+    idleT = busy ? Math.min(idleT, 0) : idleT + dt;
+    if (fight) stepFight(dt); else if (idleT > 7 && !reduce) startFight();
+    let wantHa = [-Math.PI / 2, -Math.PI / 2], wantRoll = [0, 0];
+    arms.forEach((a, i) => { if (a.look) { const L = a.look; L.t += dt; a.job = { look: true };
+        a.sh.getWorldPosition(_a); _b.copy(camera.position).sub(_a); _b.y = 0; _b.normalize();
+        _v.copy(_a).addScaledVector(_b, .95); _v.y += .7;
+        if (L.n > 1) _v.addScaledVector(_c.set(-_b.z, 0, _b.x), Math.sin(L.t * 14) * .12);   // second tap: shakes its "head"
+        a.cur.lerp(_v, 1 - Math.pow(.001, dt));
+        wantHa[i] = Math.atan2(camera.position.y - a.cur.y, Math.hypot(camera.position.x - a.cur.x, camera.position.z - a.cur.z));
+        wantRoll[i] = L.n > 1 ? 0 : Math.sin(L.t * 3.2) * .45;                  // curious head tilt
+        a.grip = L.t < 1 ? (Math.sin(L.t * 18) > 0 ? 1 : 0) * (L.t > .35 ? 1 : 0) : 0;   // blinks its gripper
+        if (L.t > 2.4) { a.look = null; a.job = null; } }
+      else if (a.job && a.job.fight) { wantHa[i] = a.fightHa || 0; wantRoll[i] = a.fightRoll || 0; } });
+    arms.forEach((a, i) => { drive(a, dt); if (!a.job) { _v.set(a.root.position.x - a.side * .25, DECK_Y + 1.4, a.z * .45); _v.y += Math.sin(time * 1.3 + a.side) * .04; _v.x += Math.sin(time * .7 + a.side * 2) * .05; a.cur.lerp(_v, 1 - Math.pow(.02, dt)); a.grip *= .8; }
+      a.ha += (wantHa[i] - a.ha) * Math.min(1, dt * 9); a.roll += (wantRoll[i] - a.roll) * Math.min(1, dt * 9); solve(a, a.cur, a.ha, a.roll); });
+    // station life: drifting stars, slow planet, neon flicker, the odd shooting star
+    spaceTex.offset.x += dt * .004; planet.rotation.z += dt * .01; planet.position.x = .75 - Math.sin(time * .02) * .25;
+    tubes.forEach((tb, i) => { const f = hsh(i * 7.1 + Math.floor(time * 6)) > .985 ? .3 : 1; tb.m.emissiveIntensity = tb.base * f; tb.w.material.opacity = .22 * f; });
+    if (streak.material.opacity > 0) { streak.position.x += dt * 3; streak.position.y -= dt * .8; streak.material.opacity -= dt * 1.2; }
+    else if (Math.random() < dt * .08) { streak.position.set(-VW / 2 + Math.random(), VH / 2 - .2 - Math.random() * .4, -.31); streak.rotation.z = -.26; streak.material.opacity = 1; }
     rimMat.emissiveIntensity = 2.6 + charge * 2 + flash * 3;
     portalLight.intensity = 2 + charge * 5 + flash * 10;
     stripMat.emissiveIntensity = 2.2 + charge * 2;
@@ -911,7 +1012,7 @@ export async function run(stage, PG) {
   requestAnimationFrame(frame);
   document.fonts && document.fonts.ready.then(() => { if (!fs.busy) drawScreen("Ready", 0, "#3ef6ff", "ONLINE"); });
   window.PG_3D = true;
-  window.__lab = { camera, target, items };
+  window.__lab = { camera, target, items, arms, get fight() { return fight; } };
   addEventListener("pageshow", e => { if (e.persisted) { launchT = -1; beam.scale.set(S, 1, S); beam.position.y = DECK_Y + .85; burst.material.opacity = 0; PG.select(PG.sel, true); } });
   dispatchEvent(new Event("pg:ready"));
 }
