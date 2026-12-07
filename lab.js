@@ -11,7 +11,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { makeConsole } from "./console.js?v=9";
+import { makeConsole } from "./console.js?v=10";
 
 export async function run(stage, PG) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -849,7 +849,7 @@ export async function run(stage, PG) {
     S = narrow ? 1.15 : 1.35; pad.scale.setScalar(S); if (launchT < 0) beam.scale.set(S, 1, S);
     const vt = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
     const dist = Math.min(20, Math.max(halfH / (vt * hTop / h), halfW / (vt * camera.aspect)));
-    const dir = new T.Vector3(-.22, .28, 1).normalize();
+    const dir = new T.Vector3(-.2, .4, 1).normalize();   // from up in the control room, looking down through the glass
     camera.position.copy(target).addScaledVector(dir, dist);
     camera.lookAt(target); camera.setViewOffset(w, h, 0, (h - hTop) / 2, w, h); camera.updateProjectionMatrix();
     con && con.layout(w, h, hTop);

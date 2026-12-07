@@ -186,6 +186,77 @@ export function makeConsole({ scene, camera, el, PG }) {
   const fill = add(root, new T.PointLight(0xe4f0ff, 1, 0, 2));
   const glowL = add(root, new T.PointLight(0x3ef6ff, .2, 0, 2));
 
+  /* ---------- the observation window ----------
+     We sit in a dim control room. The lab is on the far side of a big pane of glass:
+     a gunmetal frame (header, side pillars, a wall under the sill) with the glass in it,
+     faint glare streaks, dust and smudges, and a soft reflection of the desk's neon. */
+  const win = new T.Group(); camera.add(win);
+  const mFrame = S({ color: 0x23262c, map: brushed, metalness: .8, roughness: .45 });
+  const mWall = S({ color: 0x2a2e35, map: brushed, metalness: .6, roughness: .6 });
+  const mSeal = S({ color: 0x050506, metalness: .2, roughness: .9 });
+  const frameParts = { head: new T.Mesh(new T.BoxGeometry(1, 1, 1), mFrame), sill: new T.Mesh(new T.BoxGeometry(1, 1, 1), mFrame), wall: new T.Mesh(new T.BoxGeometry(1, 1, 1), mWall),
+    left: new T.Mesh(new T.BoxGeometry(1, 1, 1), mFrame), right: new T.Mesh(new T.BoxGeometry(1, 1, 1), mFrame) };
+  Object.values(frameParts).forEach(m => win.add(m));
+  const seals = [0, 1, 2, 3].map(() => add(win, new T.Mesh(new T.BoxGeometry(1, 1, 1), mSeal)));
+  const trimMat = new T.MeshBasicMaterial({ color: 0x3ef6ff, transparent: true, opacity: .55 });
+  const trim = add(win, new T.Mesh(new T.BoxGeometry(1, 1, 1), trimMat));
+  const trims = [0, 1, 2].map(() => add(win, new T.Mesh(new T.BoxGeometry(1, 1, 1), trimMat)));
+  const glassTex = ctex(1024, 640, (x, w, h) => {
+    x.fillStyle = "rgba(150,205,225,.035)"; x.fillRect(0, 0, w, h);
+    const band = (x0, wd, a) => { x.save(); x.translate(x0, 0); x.transform(1, 0, -.55, 1, 0, 0); const g = x.createLinearGradient(0, 0, wd, 0);
+      g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, `rgba(235,248,255,${a})`); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, wd, h); x.restore(); };
+    band(w * .2, w * .16, .07); band(w * .34, w * .04, .08); band(w * .78, w * .1, .05);
+    for (let i = 0; i < 14; i++) { const gx = Math.random() * w, gy = Math.random() * h, r = 30 + Math.random() * 90, g = x.createRadialGradient(gx, gy, 0, gx, gy, r);
+      g.addColorStop(0, "rgba(220,235,245,.045)"); g.addColorStop(1, "rgba(220,235,245,0)"); x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2); }
+    for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(230,240,250,${.04 + Math.random() * .14})`; const r = Math.random() * 1.6 + .3; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, r, 0, 7); x.fill(); }
+    // reflections of the control room's ceiling light bars, softly in the glass
+    x.filter = "blur(10px)"; x.fillStyle = "rgba(220,240,255,.07)";
+    x.fillRect(w * .08, h * .06, w * .34, h * .035); x.fillRect(w * .56, h * .06, w * .34, h * .035);
+    x.fillStyle = "rgba(220,240,255,.035)"; x.fillRect(w * .14, h * .15, w * .26, h * .02); x.fillRect(w * .6, h * .15, w * .26, h * .02); x.filter = "none";
+    const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(0,0,0,.28)"); v.addColorStop(.18, "rgba(0,0,0,0)"); v.addColorStop(.85, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.2)"); x.fillStyle = v; x.fillRect(0, 0, w, h);
+    const sx = x.createLinearGradient(0, 0, w, 0); sx.addColorStop(0, "rgba(0,0,0,.22)"); sx.addColorStop(.08, "rgba(0,0,0,0)"); sx.addColorStop(.92, "rgba(0,0,0,0)"); sx.addColorStop(1, "rgba(0,0,0,.22)"); x.fillStyle = sx; x.fillRect(0, 0, w, h);
+  });
+  const glass = add(win, new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glassTex, transparent: true, depthWrite: false })));
+  const reflTex = ctex(64, 256, (x, w, h) => { const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(.35, "rgba(255,255,255,.12)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  const reflMat = new T.MeshBasicMaterial({ map: reflTex, color: 0x3ef6ff, transparent: true, opacity: .14, blending: T.AdditiveBlending, depthWrite: false });
+  const refl = add(win, new T.Mesh(new T.PlaneGeometry(1, 1), reflMat));
+  glass.renderOrder = refl.renderOrder = 10;
+  const roomLight = add(win, new T.PointLight(0xa9c3dc, 1, 0, 2));   // dim control-room light on our side of the glass
+  const wallParts = [0, 1, 2].map(() => add(win, new T.Mesh(new T.BoxGeometry(1, 1, 1), mWall)));
+  function layoutWindow(dir, yTop, h) {
+    const dW = 3.4, fd = .32, at = (nx, ny, d) => { const v = dir(nx, ny); return v.multiplyScalar(d / -v.z); };
+    const gap = 2 * (narrow ? .05 : .06);                  // wall strip under the sill (NDC)
+    const ix = narrow ? .9 : .94, iy = narrow ? .965 : .95;
+    const BL = at(-ix, yTop + gap, dW), TR = at(ix, iy, dW), bottomWall = at(0, yTop - .05, dW);
+    const E = at(1.2, 1.2, dW), E2 = at(-1.2, -1, dW);    // a bit past the screen edges
+    const W = TR.x - BL.x, H = TR.y - BL.y, ox = (BL.x + TR.x) / 2, oy = (BL.y + TR.y) / 2;
+    const pw = W * (narrow ? .035 : .018), zf = -dW + fd / 2;
+    // the control-room wall around the opening
+    wallParts[0].scale.set(E.x * 2, E.y - TR.y, .05); wallParts[0].position.set(0, (E.y + TR.y) / 2, -dW - .02);
+    wallParts[1].scale.set(BL.x - E2.x, E.y - E2.y, .05); wallParts[1].position.set((BL.x + E2.x) / 2, (E.y + E2.y) / 2, -dW - .02);
+    wallParts[2].scale.set(E.x - TR.x, E.y - E2.y, .05); wallParts[2].position.set((E.x + TR.x) / 2, (E.y + E2.y) / 2, -dW - .02);
+    const wallH = Math.max(.01, BL.y - bottomWall.y + .6);
+    frameParts.wall.scale.set(E.x * 2, wallH, .05); frameParts.wall.position.set(0, BL.y - wallH / 2, -dW - .02);
+    // a heavy frame around the opening that sticks out toward us (its inner faces show in perspective)
+    frameParts.left.scale.set(pw, H + pw * 2, fd); frameParts.left.position.set(BL.x - pw / 2, oy, zf);
+    frameParts.right.scale.set(pw, H + pw * 2, fd); frameParts.right.position.set(TR.x + pw / 2, oy, zf);
+    frameParts.head.scale.set(W + pw * 2, pw, fd); frameParts.head.position.set(ox, TR.y + pw / 2, zf);
+    frameParts.sill.scale.set(W + pw * 2, pw * 1.2, fd * 2.2); frameParts.sill.position.set(ox, BL.y - pw * .6, -dW + fd * 1.1);
+    roomLight.position.set(ox, TR.y + H * .1, -dW + 1.3); roomLight.intensity = 1.6;
+    glass.scale.set(W, H, 1); glass.position.set(ox, oy, -dW - .005);
+    refl.scale.set(W, H * .5, 1); refl.position.set(ox, BL.y + H * .25, -dW - .004);
+    const st = pw * .3;   // rubber seal where glass meets frame
+    seals[0].scale.set(W, st, .04); seals[0].position.set(ox, BL.y + st / 2, -dW);
+    seals[1].scale.set(W, st, .04); seals[1].position.set(ox, TR.y - st / 2, -dW);
+    seals[2].scale.set(st, H, .04); seals[2].position.set(BL.x + st / 2, oy, -dW);
+    seals[3].scale.set(st, H, .04); seals[3].position.set(TR.x - st / 2, oy, -dW);
+    const tw = pw * .12, zt = -dW + fd + .002;   // thin neon line on the front edge of the frame
+    trim.scale.set(W + pw * 2, tw, .01); trim.position.set(ox, BL.y - pw * 1.2 + tw, -dW + fd * 2.2 + .002);
+    trims[0].scale.set(tw, H, .01); trims[0].position.set(BL.x - tw / 2, oy, zt);
+    trims[1].scale.set(tw, H, .01); trims[1].position.set(TR.x + tw / 2, oy, zt);
+    trims[2].scale.set(W, tw, .01); trims[2].position.set(ox, TR.y + tw / 2, zt);
+  }
+
   /* ---------- layout (re-run on resize) ---------- */
   let L = null, cols = 3, VR = 2, rows = 1, maxS = 0, kw = .2, kh = .2, s = 0, sTarget = 0, narrow = true, lastNotch = 0;
   let safeB = 0; { const p = document.createElement("div"); p.style.cssText = "position:fixed;bottom:0;height:env(safe-area-inset-bottom);visibility:hidden"; document.body.appendChild(p); safeB = p.offsetHeight; p.remove(); }
@@ -287,12 +358,13 @@ export function makeConsole({ scene, camera, el, PG }) {
     fill.position.set(0, -Ls * .45, .9); fill.intensity = 1.3 * Ws * Ws;   // scale-aware (inverse square)
     glowL.position.set(0, -.02, .12); glowL.intensity = .012 * Ws * Ws;
     keys.forEach(k => k.tex.userData.redraw());
+    layoutWindow(dir, yTop, h);
   }
 
   /* ---------- selection ---------- */
   function setSel(i) {
     const old = sel; sel = i; accent.set(GAMES[i].color);
-    mNeon.color.copy(accent).multiplyScalar(1.7); ringMat.color.copy(accent).multiplyScalar(1.4); lvCollarMat.color.copy(accent).multiplyScalar(1.5);
+    mNeon.color.copy(accent).multiplyScalar(1.7); trimMat.color.copy(accent); reflMat.color.copy(accent); ringMat.color.copy(accent).multiplyScalar(1.4); lvCollarMat.color.copy(accent).multiplyScalar(1.5);
     mCapSide.color.copy(accent).multiplyScalar(.6); mCapSide.emissive.copy(accent); glowL.color.copy(accent);
     capTex.userData.redraw(); screenTex && screenTex.userData.redraw();
     keys[old] && keys[old].tex.userData.redraw(); keys[i].tex.userData.redraw();

@@ -435,7 +435,7 @@ addEventListener("pg:ready", () => setTimeout(boot, 350)); setTimeout(boot, 4000
 <script type="module">
 /* ===================== THE FORGE (three.js, see lab.js) ===================== */
 const stage = document.getElementById("stage");
-try { const { run } = await import("./lab.js?v=9"); await run(stage, window.PG); }
+try { const { run } = await import("./lab.js?v=10"); await run(stage, window.PG); }
 catch (err) { console.warn("3D lab offline:", err); document.documentElement.classList.remove("pg3d"); stage.classList.add("nogl"); dispatchEvent(new Event("pg:ready")); }
 </script>
 </body>
