@@ -57,70 +57,132 @@ button{cursor:pointer}
 #fallback{position:absolute;inset:0;display:none;place-items:center;color:var(--mute);font-size:13px;letter-spacing:.2em;text-transform:uppercase}
 #stage.nogl #fallback{display:grid}
 
-/* ---------- panel (menu) ---------- */
+/* ---------- panel: the console desk in the room ----------
+   Gunmetal control console: a beveled lip with a hazard band, a CRT readout,
+   a heavy arcade LAUNCH button, rocker switches with LEDs, a recessed bay of
+   game cartridges and a SCROLL lever (drag it, it clicks into a notch per row). */
 #panel{position:fixed;left:0;right:0;bottom:0;top:calc(var(--stageH) - 18px);display:flex;flex-direction:column;z-index:4;
-  background:linear-gradient(180deg,rgba(22,23,28,.92),rgba(6,7,9,.98)),
-    repeating-radial-gradient(circle at 30% 20%,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),#0b0c10;
-  border-radius:22px 22px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -20px 60px rgba(0,0,0,.8)}
-#panel::before{content:"";position:absolute;top:0;left:26px;right:26px;height:2px;border-radius:2px;transition:background .4s,box-shadow .4s;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),
+    radial-gradient(120% 60% at 50% 0%,rgba(255,255,255,.05),transparent 60%),
+    linear-gradient(180deg,#24272d,#16181c 34%,#0c0d10);
+  border-radius:16px 16px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.8)}
+#lip{position:relative;flex:none;height:24px;border-radius:16px 16px 0 0;
+  background:radial-gradient(circle at 16px 12px,#9aa1ab 0 2px,#2a2e35 2.6px,transparent 3.4px),
+    radial-gradient(circle at calc(100% - 16px) 12px,#9aa1ab 0 2px,#2a2e35 2.6px,transparent 3.4px),
+    linear-gradient(180deg,#8b929c,#4a5058 18%,#2b2f36 52%,#1a1c21);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 #050607}
+#lip::before{content:"";position:absolute;top:9px;left:34px;right:34px;height:3px;border-radius:2px;transition:background .4s,box-shadow .4s;
   background:color-mix(in srgb,var(--c) 35%,#fff);box-shadow:0 0 3px var(--c),0 0 10px color-mix(in srgb,var(--c) 60%,transparent)}
-#now{display:flex;align-items:center;gap:14px;padding:16px clamp(14px,3vw,28px) 10px}
-#now .meta{flex:1;min-width:0}
-#nowKicker{font:600 10px var(--f);letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
-#nowTitle{font:400 clamp(26px,6vw,38px)/1.05 var(--sign);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
-#nowTag{color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lip::after{content:"";position:absolute;left:0;right:0;top:26px;height:5px;opacity:.85;
+  background:repeating-linear-gradient(-45deg,#e8a91c 0 7px,#121317 7px 14px);box-shadow:0 1px 0 rgba(0,0,0,.8)}
+
+#now{display:flex;align-items:stretch;gap:12px;padding:16px clamp(10px,2.4vw,24px) 10px}
+#now .meta{flex:1;min-width:0;position:relative;padding:8px 12px 9px;border-radius:10px;border:3px solid transparent;overflow:hidden;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px) padding-box,
+    radial-gradient(130% 120% at 30% 0%,color-mix(in srgb,var(--c) 16%,#03090b),#020405 75%) padding-box,
+    linear-gradient(180deg,#0a0b0d,#3a3f47 40%,#6b717b) border-box;
+  box-shadow:inset 0 0 18px rgba(0,0,0,.9),inset 0 0 30px color-mix(in srgb,var(--c) 10%,transparent),0 1px 0 rgba(255,255,255,.08);transition:background .4s}
+#now .meta::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.07),transparent 38%)}
+#nowKicker{font:600 10px var(--f);letter-spacing:.28em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 55%,#7d8796)}
+#nowKicker::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--c);box-shadow:0 0 6px var(--c);animation:blink 1.6s steps(1) infinite}
+@keyframes blink{60%{opacity:.25}}
+#nowTitle{font:400 clamp(24px,6vw,36px)/1.05 var(--sign);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
+#nowTag{color:var(--soft);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nowExtras{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 #nowExtras:empty{display:none}
-#nowExtras a{font:600 12px var(--f);letter-spacing:.06em;text-decoration:none;color:var(--text);padding:4px 10px;border-radius:999px;
+#nowExtras a{font:600 12px var(--f);letter-spacing:.06em;text-decoration:none;color:var(--text);padding:3px 9px;border-radius:5px;
   background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 50%,transparent)}
 #nowExtras a:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
-#play{flex:none;display:flex;align-items:center;gap:10px;height:58px;padding:0 26px 0 22px;border-radius:999px;text-decoration:none;
-  font:700 17px var(--f);letter-spacing:.18em;text-transform:uppercase;color:#f4ffff;border:3px solid transparent;
-  background:radial-gradient(120% 140% at 50% 0%,color-mix(in srgb,var(--c) 45%,#041416),rgba(4,10,14,.95)) padding-box,
-    linear-gradient(180deg,#9aa1ab,#3a3f47 30%,#1b1d22 55%,#5b616b 80%,#22252b) border-box;
-  box-shadow:0 0 4px var(--c),0 0 12px color-mix(in srgb,var(--c) 40%,transparent),0 8px 24px rgba(0,0,0,.7),inset 0 0 0 1.5px color-mix(in srgb,var(--c) 40%,#fff),inset 0 0 14px color-mix(in srgb,var(--c) 60%,transparent);
-  text-shadow:0 0 1px #fff,0 0 10px var(--c);transition:box-shadow .4s,background .4s}
+/* LAUNCH: an arcade button sitting in a bolted steel housing */
+.launch{flex:none;position:relative;display:grid;place-items:center;padding:8px 9px 13px;border-radius:14px;
+  background:radial-gradient(circle at 8px 8px,#9aa1ab 0 1.6px,transparent 2.4px),radial-gradient(circle at calc(100% - 8px) 8px,#9aa1ab 0 1.6px,transparent 2.4px),
+    radial-gradient(circle at 8px calc(100% - 8px),#9aa1ab 0 1.6px,transparent 2.4px),radial-gradient(circle at calc(100% - 8px) calc(100% - 8px),#9aa1ab 0 1.6px,transparent 2.4px),
+    linear-gradient(180deg,#3b4048,#1b1d22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.6),0 0 0 1px #050607,0 6px 16px rgba(0,0,0,.6)}
+.launch::after{content:"LAUNCH";position:absolute;bottom:1px;font:700 7.5px var(--f);letter-spacing:.34em;color:#7d8796}
+#play{display:flex;align-items:center;gap:10px;height:56px;padding:0 24px 0 20px;border-radius:12px;text-decoration:none;position:relative;top:-3px;
+  font:700 17px var(--f);letter-spacing:.18em;text-transform:uppercase;color:#f4ffff;
+  background:radial-gradient(120% 140% at 50% 0%,color-mix(in srgb,var(--c) 55%,#041416),color-mix(in srgb,var(--c) 18%,#03080a) 70%);
+  box-shadow:0 4px 0 color-mix(in srgb,var(--c) 30%,#05080a),0 5px 0 #000,0 0 14px color-mix(in srgb,var(--c) 40%,transparent),
+    inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,#fff),inset 0 2px 0 rgba(255,255,255,.35),inset 0 0 16px color-mix(in srgb,var(--c) 60%,transparent);
+  text-shadow:0 0 1px #fff,0 0 10px var(--c);transition:box-shadow .4s,background .4s,top .06s}
 #play svg{width:18px;height:18px;fill:#fff;filter:drop-shadow(0 0 4px var(--c))}
-#play:active{transform:scale(.97)}
+#play:active,#play.down{top:1px;box-shadow:0 0 0 color-mix(in srgb,var(--c) 30%,#05080a),0 1px 0 #000,0 0 22px var(--c),
+  inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,#fff),inset 0 0 24px var(--c)}
 
-#tools{display:flex;align-items:center;gap:8px;padding:2px clamp(14px,3vw,28px) 12px;overflow-x:auto;scrollbar-width:none}
+/* rocker switches + LCD search */
+#tools{display:flex;align-items:center;gap:7px;padding:2px clamp(10px,2.4vw,24px) 10px;overflow-x:auto;scrollbar-width:none}
 #tools::-webkit-scrollbar{display:none}
-.chip{flex:none;font:600 11px var(--f);letter-spacing:.18em;text-transform:uppercase;padding:7px 12px;border-radius:999px;color:var(--soft);
-  background:var(--raise);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.5)}
-.chip.on{color:#fff;box-shadow:inset 0 0 0 1px var(--cy),0 0 10px rgba(62,246,255,.35);text-shadow:0 0 8px var(--cy)}
-#q{flex:1;min-width:120px;height:32px;border-radius:999px;padding:0 14px;background:#07080b;color:var(--text);font-size:14px;
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06)}
-#q::placeholder{color:var(--mute)}
-#q:focus{outline:none;box-shadow:inset 0 2px 6px rgba(0,0,0,.8),0 0 0 1px var(--cy)}
+.chip{flex:none;display:flex;align-items:center;gap:7px;font:700 10.5px var(--f);letter-spacing:.16em;text-transform:uppercase;padding:7px 11px 7px 9px;border-radius:6px;color:var(--soft);position:relative;top:0;
+  background:linear-gradient(180deg,#30343b,#1a1c21);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 0 #08090b,0 0 0 1px #050607;transition:top .05s}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:#2c3038;box-shadow:inset 0 1px 1px rgba(0,0,0,.8)}
+.chip:active{top:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 #08090b,0 0 0 1px #050607}
+.chip.on{color:#fff;top:1px;background:linear-gradient(180deg,#24272d,#15171b);box-shadow:inset 0 2px 4px rgba(0,0,0,.7),0 1px 0 #08090b,0 0 0 1px #050607}
+.chip.on::before{background:#bffcff;box-shadow:0 0 4px var(--cy),0 0 10px var(--cy)}
+#q{flex:1;min-width:120px;height:32px;border-radius:6px;padding:0 12px;background:#020606;color:#bffcff;font-size:14px;letter-spacing:.04em;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 0 0 1px #050607,0 1px 0 rgba(255,255,255,.08)}
+#q::placeholder{color:#4b5a62}
+#q:focus{outline:none;box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 0 0 1px var(--cy),0 0 10px rgba(62,246,255,.25)}
 
-#rack{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px clamp(14px,3vw,28px) calc(env(safe-area-inset-bottom) + 22px);
+/* the bay: recessed tray of game cartridges + the scroll lever */
+#bay{flex:1;min-height:0;display:flex;margin:0 clamp(10px,2.4vw,24px) calc(env(safe-area-inset-bottom) + 10px);border-radius:12px;position:relative;
+  background:linear-gradient(180deg,#050607,#0a0b0e);box-shadow:inset 0 4px 12px rgba(0,0,0,.95),inset 0 0 0 1px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.07)}
+#rack{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 16px;scrollbar-width:none;
   display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 10px;align-content:start}
+#rack::-webkit-scrollbar{display:none}
 @media (min-width:900px){#rack{grid-template-columns:repeat(6,1fr)}}
-@media (max-width:420px){#rack{grid-template-columns:repeat(2,1fr);gap:12px 8px}}
-.card{--gc:#3ef6ff;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:16px;min-height:118px;
-  background:linear-gradient(180deg,#171920,#0d0e12);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.6),0 6px 14px rgba(0,0,0,.5);
-  transition:transform .15s,box-shadow .25s}
-.card:hover{transform:translateY(-2px)}
-.card .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
-  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gc) 22%,transparent),transparent 70%),#07080b;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 30%,transparent)}
+@media (max-width:420px){#rack{grid-template-columns:repeat(2,1fr);gap:12px 8px;padding:8px 6px 16px 8px}}
+.card{--gc:#3ef6ff;position:relative;top:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:10px;min-height:118px;
+  background:radial-gradient(circle at 7px calc(100% - 7px),#5d636d 0 1.5px,transparent 2.2px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#5d636d 0 1.5px,transparent 2.2px),
+    linear-gradient(180deg,#22252b,#121418);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.5),0 0 0 1px #040506,0 3px 0 #040506,0 6px 12px rgba(0,0,0,.6);
+  transition:top .06s,box-shadow .25s}
+.card:active{top:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px #040506,0 1px 0 #040506}
+.card .ico{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gc) 22%,transparent),transparent 70%),#030405;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 30%,transparent),inset 0 2px 5px rgba(0,0,0,.8)}
 .card .ico svg{width:30px;height:30px;fill:none;stroke:color-mix(in srgb,var(--gc) 35%,#fff);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
   filter:drop-shadow(0 0 2px var(--gc)) drop-shadow(0 0 6px var(--gc))}
 .card b{font:600 15px/1.15 var(--f)}
 .card span{font-size:12px;line-height:1.3;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card i{position:absolute;top:10px;right:10px;font:700 9px var(--f);font-style:normal;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
-.card i.new{color:#000;background:var(--gd);padding:2px 6px;border-radius:5px;box-shadow:0 0 10px rgba(255,194,58,.5)}
-.card.sel{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gc) 60%,#fff),0 0 14px color-mix(in srgb,var(--gc) 45%,transparent),0 0 34px color-mix(in srgb,var(--gc) 20%,transparent)}
+.card i.new{color:#000;background:var(--gd);padding:2px 6px;border-radius:4px;box-shadow:0 0 10px rgba(255,194,58,.5)}
+.card::before{content:"";position:absolute;left:50%;top:5px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:#2a2e36;transition:background .2s,box-shadow .2s}
+.card.sel::before{background:color-mix(in srgb,var(--gc) 40%,#fff);box-shadow:0 0 6px var(--gc),0 0 12px var(--gc)}
+.card.sel{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gc) 60%,#fff),0 0 0 1px #040506,0 3px 0 #040506,0 0 14px color-mix(in srgb,var(--gc) 45%,transparent),0 0 34px color-mix(in srgb,var(--gc) 20%,transparent)}
 .card.sel::after{content:"TAP AGAIN TO PLAY";position:absolute;left:12px;bottom:0;transform:translateY(50%);font:700 8.5px var(--f);letter-spacing:.2em;color:#000;
-  background:color-mix(in srgb,var(--gc) 70%,#fff);padding:2px 7px;border-radius:5px}
+  background:color-mix(in srgb,var(--gc) 70%,#fff);padding:2px 7px;border-radius:4px}
 @media (hover:hover){.card.sel::after{content:"CLICK AGAIN TO PLAY"}}
-#panel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;pointer-events:none;background:linear-gradient(transparent,rgba(5,6,8,.96) 75%);opacity:0;transition:opacity .3s;border-radius:0}
-#panel.has-more::after{opacity:1}
-#more{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:0;
-  font:700 10px var(--f);letter-spacing:.24em;text-transform:uppercase;color:#dff;text-shadow:0 0 8px var(--cy);opacity:0;pointer-events:none;transition:opacity .3s}
-#panel.has-more #more{opacity:1;pointer-events:auto}
-#more svg{width:30px;height:30px;fill:none;stroke:#bffcff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--cy)) drop-shadow(0 0 10px var(--cy));animation:nudge 1.2s ease-in-out infinite}
-@keyframes nudge{50%{transform:translateY(6px)}}
 #empty{grid-column:1/-1;color:var(--mute);text-align:center;padding:30px 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+
+/* SCROLL lever: a T-handle in a slot. Drag it; it clacks into a notch per row of games */
+#lever{flex:none;width:50px;position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+  border-left:1px solid #000;box-shadow:inset 1px 0 0 rgba(255,255,255,.05);border-radius:0 12px 12px 0;
+  background:linear-gradient(90deg,#15171b,#202329 50%,#15171b)}
+#lever .slot{position:absolute;left:50%;top:18px;bottom:30px;width:10px;margin-left:-5px;border-radius:6px;background:#000;
+  box-shadow:inset 0 2px 4px #000,0 0 0 2px #2b2f36,0 0 0 3px #08090b}
+#lever .fill{position:absolute;left:2px;right:2px;top:2px;height:0;border-radius:4px;background:color-mix(in srgb,var(--cy) 50%,#fff);box-shadow:0 0 6px var(--cy),0 0 12px var(--cy);opacity:.75}
+#lever .notches{position:absolute;left:5px;right:5px;top:18px;bottom:30px;pointer-events:none}
+#lever .notches i{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,#596069 0 8px,transparent 8px calc(100% - 8px),#596069 calc(100% - 8px))}
+#lever .notches i.hit{background:linear-gradient(90deg,var(--cy) 0 8px,transparent 8px calc(100% - 8px),var(--cy) calc(100% - 8px));box-shadow:0 0 4px var(--cy)}
+#lever .arr{position:absolute;left:0;right:0;text-align:center;font:700 9px/1 var(--f);color:#596069}
+#lever .arr.up{top:5px}#lever .arr.dn{bottom:17px}
+#lever .lbl{position:absolute;left:0;right:0;bottom:5px;text-align:center;font:700 7px var(--f);letter-spacing:.2em;color:#6c7480;padding-left:.2em}
+#lever .handle{position:absolute;left:50%;top:0;width:42px;height:26px;margin-left:-21px;will-change:transform;
+  transform:translateY(var(--y,18px)) rotateX(var(--tilt,0deg));transition:filter .15s}
+#lever .grip{position:absolute;inset:0;border-radius:7px;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 1px,transparent 1px 4px),linear-gradient(180deg,#c3c9d2,#6a717b 30%,#353a42 55%,#22252b 80%,#4f555e);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px #050607,0 5px 8px rgba(0,0,0,.8)}
+#lever .grip::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;
+  background:color-mix(in srgb,var(--cy) 50%,#fff);box-shadow:0 0 4px var(--cy),0 0 10px var(--cy)}
+#lever.held{cursor:grabbing}
+#lever.held .handle{filter:brightness(1.18) drop-shadow(0 0 8px rgba(62,246,255,.55))}
+#lever.held .grip{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px #050607,0 9px 14px rgba(0,0,0,.85)}
+#lever.locked{cursor:default}
+#lever.locked .grip::after{background:#3a4048;box-shadow:none}
+#lever.locked .fill{opacity:0}
+#lever.bump .handle{animation:bump .22s}
+@keyframes bump{40%{filter:brightness(1.5) drop-shadow(0 0 10px var(--cy))}}
 #keys{position:absolute;right:clamp(14px,3vw,28px);top:-30px;font:500 11px var(--f);color:var(--mute);letter-spacing:.06em;pointer-events:none}
 #keys kbd{font:600 10px var(--f);border:1px solid #2a2e38;border-radius:4px;padding:0 4px;margin:0 1px;color:var(--soft)}
 @media (hover:none),(max-width:700px){#keys{display:none}}
@@ -144,6 +206,7 @@ button{cursor:pointer}
 </div>
 
 <section id="panel" aria-label="Games">
+  <div id="lip"></div>
   <div id="keys"><kbd>←</kbd><kbd>→</kbd> browse · <kbd>Enter</kbd> play · <kbd>/</kbd> search · <kbd>R</kbd> surprise</div>
   <div id="now">
     <div class="meta">
@@ -152,7 +215,7 @@ button{cursor:pointer}
       <div id="nowTag"></div>
       <div id="nowExtras"></div>
     </div>
-    <a id="play" href="#"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Play</a>
+    <div class="launch"><a id="play" href="#"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Play</a></div>
   </div>
   <div id="tools">
     <button class="chip on" data-f="all">All</button>
@@ -161,8 +224,13 @@ button{cursor:pointer}
     <button class="chip" data-f="kids">Kids</button>
     <input id="q" type="search" placeholder="Search games" autocomplete="off" spellcheck="false" aria-label="Search games">
   </div>
-  <div id="rack" role="listbox" aria-label="All games"></div>
-  <button id="more" aria-label="Scroll for more games"><span>More games</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div id="bay">
+    <div id="rack" role="listbox" aria-label="All games"></div>
+    <div id="lever" role="slider" tabindex="0" aria-label="Scroll lever" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="arr up">▲</div><div class="slot"><div class="fill"></div></div><div class="notches"></div>
+      <div class="handle"><div class="grip"></div></div><div class="arr dn">▼</div><div class="lbl">SCROLL</div>
+    </div>
+  </div>
 </section>
 <div id="flash"></div>
 
@@ -217,8 +285,26 @@ const sfx = {
   clang: () => { tone(1900 + Math.random() * 500, .09, "square", .02, 900); tone(240, .12, "triangle", .05, 120); },
   chirp: () => { tone(700, .09, "sine", .05, 1300); tone(1300, .12, "sine", .04, 900, .1); },
   boop: () => { const f = 380 + Math.random() * 260; tone(f, .16, "sine", .06, f * 2.2); tone(f * 3, .05, "triangle", .015, 0, .02); },
+  notch: () => { tone(320, .035, "square", .035, 140); tone(2600, .018, "square", .012); },
+  grab: () => { tone(180, .06, "triangle", .05, 260); },
+  latch: () => { tone(120, .1, "triangle", .08, 70); tone(1900, .02, "square", .01, 0, .02); },
   play: () => { tone(440, .12, "square", .03, 880); tone(880, .25, "square", .03, 1760, .1); }
 };
+const PG_sfx = k => sfx[k] && sfx[k]();
+/* haptics: vibrate() on Android; on iPhone (iOS 18+) toggling a hidden "switch" checkbox gives a light tap */
+let hapLabel = null;
+function buzz(ms = 8) {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(ms); return; }
+    if (!hapLabel) {
+      hapLabel = document.createElement("label"); hapLabel.setAttribute("aria-hidden", "true");
+      hapLabel.style.cssText = "position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";
+      const inp = document.createElement("input"); inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.tabIndex = -1;
+      hapLabel.appendChild(inp); document.body.appendChild(hapLabel);
+    }
+    hapLabel.click();
+  } catch (e) {}
+}
 function drawMute() {
   $("#muteIco").innerHTML = muted ? '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>' : '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>';
   $("#muteBtn").classList.toggle("off", muted);
@@ -246,7 +332,7 @@ rack.addEventListener("click", e => {
   if (i === sel) play(); else select(i);
 });
 document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
-  filter = b.dataset.f; document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); renderRack();
+  filter = b.dataset.f; sfx.tick(); buzz(6); document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); renderRack();
 });
 $("#q").addEventListener("input", renderRack);
 $("#q").addEventListener("keydown", e => {
@@ -254,11 +340,11 @@ $("#q").addEventListener("keydown", e => {
   if (e.key === "Escape") { $("#q").value = ""; renderRack(); $("#q").blur(); }
 });
 
-let first = true;
+let first = true, first0 = true;
 function select(i, force) {
   i = ((i % N) + N) % N;
   const g = GAMES[i], changed = i !== sel || first || force;
-  sel = i; first = false;
+  first0 = first; sel = i; first = false;
   document.documentElement.style.setProperty("--c", g.color);
   $("#nowTitle").textContent = g.title;
   $("#nowTag").textContent = g.tagline + " · " + g.controls;
@@ -268,17 +354,17 @@ function select(i, force) {
   rack.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", +c.dataset.i === i));
   const c = rack.querySelector(`.card[data-i="${i}"]`); c && c.scrollIntoView({ block: "nearest", behavior: "smooth" });
   history.replaceState(null, "", "#" + g.id);
-  if (changed) { sfx.tick(); window.dispatchEvent(new CustomEvent("pg:select", { detail: { i, g } })); }
+  if (changed) { sfx.tick(); if (!first0) buzz(6); window.dispatchEvent(new CustomEvent("pg:select", { detail: { i, g } })); }
 }
 function play(url) {
   const g = GAMES[sel]; url = withFrom(url || g.url);
   try { localStorage.setItem("pg-last", g.id); } catch (e) {}
-  sfx.play(); setTimeout(() => $("#flash").classList.add("on"), window.PG_3D ? 520 : 0);
+  sfx.play(); buzz(25); $("#play").classList.add("down"); setTimeout(() => $("#flash").classList.add("on"), window.PG_3D ? 520 : 0);
   window.dispatchEvent(new CustomEvent("pg:play"));
   setTimeout(() => location.href = url, window.PG_3D ? 850 : 300);
 }
 $("#play").addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); play(); });
-addEventListener("pageshow", () => $("#flash").classList.remove("on"));
+addEventListener("pageshow", () => { $("#flash").classList.remove("on"); $("#play").classList.remove("down"); });
 function surprise() { let i = sel; if (N > 1) while (i === sel) i = Math.floor(Math.random() * N); select(i); }
 $("#diceBtn").onclick = surprise;
 $("#muteBtn").onclick = () => { muted = !muted; localStorage.setItem("pg-muted", muted ? "1" : "0"); drawMute(); sfx.tick(); };
@@ -301,13 +387,66 @@ addEventListener("keydown", e => {
   else if (e.key === "m" || e.key === "M") $("#muteBtn").click();
 });
 
-/* "more games" arrow: shows whenever there's more rack below */
-const panel = $("#panel");
-function moreCheck() { panel.classList.toggle("has-more", rack.scrollHeight - rack.clientHeight - rack.scrollTop > 24); }
-rack.addEventListener("scroll", moreCheck, { passive: true }); addEventListener("resize", moreCheck);
-new MutationObserver(moreCheck).observe(rack, { childList: true });
-$("#more").onclick = () => rack.scrollBy({ top: rack.clientHeight * .75, behavior: "smooth" });
-setTimeout(moreCheck, 300);
+/* SCROLL lever: drag the T-handle (or tap the slot) to move through the rack.
+   One notch per row of games: each notch clacks (sound + phone haptic) and lights up. */
+const lever = $("#lever"), handle = lever.querySelector(".handle"), fillEl = lever.querySelector(".fill"), notchBox = lever.querySelector(".notches");
+const TOP = 18, BOT = 30, HH = 26;
+let held = false, grabOff = 0, lastRow = -1, lastY = 0, tilt = 0, notchN = 0;
+const maxScroll = () => Math.max(0, rack.scrollHeight - rack.clientHeight);
+const travel = () => Math.max(1, lever.clientHeight - TOP - BOT - HH);
+function rowH() { const c = rack.querySelector(".card"); if (!c) return 140; const g = parseFloat(getComputedStyle(rack).rowGap) || 12; return c.offsetHeight + g; }
+function buildNotches() {
+  const m = maxScroll(), n = m > 4 ? Math.ceil(m / rowH()) : 0;
+  lever.classList.toggle("locked", !n);
+  if (n === notchN) return; notchN = n;
+  notchBox.innerHTML = Array.from({ length: n + 1 }, (_, k) => `<i style="top:${(HH / 2 + travel() * k / n).toFixed(1)}px"></i>`).join("");
+}
+function drawLever() {
+  const m = maxScroll(), f = m ? Math.min(1, rack.scrollTop / m) : 0, y = TOP + f * travel();
+  handle.style.setProperty("--y", y + "px");
+  fillEl.style.height = Math.max(0, y - TOP + HH / 2 - 2) + "px";
+  lever.setAttribute("aria-valuenow", Math.round(f * 100));
+  const row = notchN ? Math.round(f * notchN) : 0;
+  notchBox.querySelectorAll("i").forEach((el, k) => el.classList.toggle("hit", k <= row && notchN > 0));
+  if (row !== lastRow) { if (held && lastRow >= 0) notch(row === 0 || row === notchN); lastRow = row; }
+}
+function notch(end) {
+  PG_sfx(end ? "clunk" : "notch"); buzz(end ? 18 : 8);
+  lever.classList.remove("bump"); void lever.offsetWidth; lever.classList.add("bump");
+}
+function leverTo(clientY) {
+  const r = lever.getBoundingClientRect(), y = clientY - r.top - grabOff - TOP;
+  rack.scrollTop = Math.max(0, Math.min(1, y / travel())) * maxScroll();
+}
+lever.addEventListener("pointerdown", e => {
+  if (lever.classList.contains("locked")) return;
+  e.preventDefault(); lever.setPointerCapture(e.pointerId);
+  const hr = handle.getBoundingClientRect();
+  grabOff = e.clientY >= hr.top && e.clientY <= hr.bottom ? e.clientY - hr.top : HH / 2;
+  held = true; lastY = e.clientY; lever.classList.add("held"); rack.style.scrollBehavior = "auto";
+  PG_sfx("grab"); buzz(6); leverTo(e.clientY);
+});
+lever.addEventListener("pointermove", e => {
+  if (!held) return;
+  tilt = Math.max(-28, Math.min(28, (e.clientY - lastY) * -2.2)); lastY = e.clientY;
+  handle.style.setProperty("--tilt", tilt + "deg"); leverTo(e.clientY);
+});
+function release() {
+  if (!held) return; held = false; lever.classList.remove("held"); handle.style.setProperty("--tilt", "0deg");
+  // settle into the nearest notch
+  const m = maxScroll(); if (notchN && m) rack.scrollTo({ top: Math.round(rack.scrollTop / m * notchN) / notchN * m, behavior: "smooth" });
+  PG_sfx("latch");
+}
+lever.addEventListener("pointerup", release); lever.addEventListener("pointercancel", release); lever.addEventListener("lostpointercapture", release);
+lever.addEventListener("keydown", e => {
+  const d = e.key === "ArrowDown" || e.key === "PageDown" ? 1 : e.key === "ArrowUp" || e.key === "PageUp" ? -1 : 0;
+  if (!d) return; e.preventDefault(); e.stopPropagation(); rack.scrollBy({ top: d * rowH(), behavior: "smooth" }); notch(false);
+});
+rack.addEventListener("scroll", drawLever, { passive: true });
+const relayout = () => { notchN = -1; buildNotches(); drawLever(); };
+addEventListener("resize", relayout);
+new MutationObserver(relayout).observe(rack, { childList: true });
+setTimeout(relayout, 300);
 
 window.PG = { GAMES, sfx, select, get sel() { return sel; } };
 drawMute();
