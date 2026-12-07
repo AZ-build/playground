@@ -11,6 +11,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { makeConsole } from "./console.js?v=9";
 
 export async function run(stage, PG) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -24,8 +25,10 @@ export async function run(stage, PG) {
   scene.fog = new T.Fog(0x040406, 18, 34);
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-  const camera = new T.PerspectiveCamera(34, 1, .1, 60);
+  const camera = new T.PerspectiveCamera(34, 1, .05, 60);
   const target = new T.Vector3();
+  scene.add(camera);
+  document.documentElement.classList.add("pg3d");   // full-screen 3D: the menu becomes the console desk
 
   /* ---------- helpers ---------- */
   const keep = m => { m.userData.keep = true; return m; };
@@ -839,15 +842,19 @@ export async function run(stage, PG) {
     renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
     renderer.setSize(w, h, false); composer.setSize(w, h);
     camera.aspect = w / h; narrow = camera.aspect < 1.25;
+    // the room fills the top of the screen; the console desk (console.js) fills the bottom
+    const hTop = h * (narrow ? .5 : .6);
     const halfW = narrow ? 2.75 : 6.4, halfH = narrow ? 2.25 : 2.6;
     target.set(narrow ? .45 : .5, narrow ? 1.95 : 2.0, 0);
     S = narrow ? 1.15 : 1.35; pad.scale.setScalar(S); if (launchT < 0) beam.scale.set(S, 1, S);
     const vt = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.min(20, Math.max(halfH / vt, halfW / (vt * camera.aspect)));
+    const dist = Math.min(20, Math.max(halfH / (vt * hTop / h), halfW / (vt * camera.aspect)));
     const dir = new T.Vector3(-.22, .28, 1).normalize();
     camera.position.copy(target).addScaledVector(dir, dist);
-    camera.lookAt(target); camera.updateProjectionMatrix();
+    camera.lookAt(target); camera.setViewOffset(w, h, 0, (h - hTop) / 2, w, h); camera.updateProjectionMatrix();
+    con && con.layout(w, h, hTop);
   }
+  const con = makeConsole({ scene, camera, el: renderer.domElement, PG });
   new ResizeObserver(resize).observe(stage); resize();
 
   /* ---------- play with the piece: tap to poke, drag to spin ---------- */
@@ -874,6 +881,7 @@ export async function run(stage, PG) {
     let best = null, bd = 1e9; arms.forEach(a => { const h = ray.intersectObject(a.root, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = a; } }); return best ? { a: best, d: bd } : null;
   }
   el.addEventListener("pointerdown", e => {
+    if (con.down(e)) return;
     const hitArm = armAt(e), it = pieceAt(e);
     if (hitArm && (!it || hitArm.d < camera.position.distanceTo(it.holder.position))) { const a = hitArm.a;
       if (a.job && !a.job.fight && !a.job.look) return;   // busy building
@@ -881,6 +889,7 @@ export async function run(stage, PG) {
     if (!it) return;
     drag = { it, x: e.clientX, pts: [[e.clientX, performance.now()]], k: 0, s0: it.spin, moved: false }; it.vel = 0; el.setPointerCapture(e.pointerId); });
   el.addEventListener("pointermove", e => {
+    if (con.move(e)) return;
     if (!drag) { el.style.cursor = pieceAt(e) ? "grab" : armAt(e) ? "pointer" : ""; return; }
     const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true;
     const k = 6 / el.clientWidth * (narrow ? 1.6 : 2.6), now = performance.now();
@@ -889,7 +898,7 @@ export async function run(stage, PG) {
   const up = () => { if (!drag) return; const { it, moved } = drag, drag_k = drag.k; el.style.cursor = "";
     const a = drag.pts[0], b = drag.pts[drag.pts.length - 1]; drag = null;
     if (!moved) poke(it); else { it.vel = Math.max(-25, Math.min(25, (b[0] - a[0]) * drag_k / Math.max(.016, (b[1] - a[1]) / 1000))); if (!hintGone) { hintGone = true; try { localStorage.setItem("pg-poked", "1"); } catch (e) {} } } };
-  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("pointerup", e => { if (!con.up(e)) up(); }); el.addEventListener("pointercancel", e => { if (!con.up(e)) up(); });
   let flashPad = 0;
 
   /* ---------- bored arms play-fight ----------
@@ -1081,6 +1090,7 @@ export async function run(stage, PG) {
       s.material.opacity = Math.max(0, u.life); s.scale.setScalar(.03 + u.life * .05); }
     camera.lookAt(target.x + Math.sin(time * .15) * .08, target.y, target.z);
 
+    con.update(dt, time);
     composer.render();
     requestAnimationFrame(frame);
   }
@@ -1090,7 +1100,7 @@ export async function run(stage, PG) {
   requestAnimationFrame(frame);
   document.fonts && document.fonts.ready.then(() => { if (!fs.busy) drawScreen("Ready", 0, "#3ef6ff", "ONLINE"); });
   window.PG_3D = true;
-  window.__lab = { camera, target, items, arms, get fight() { return fight; } };
+  window.__con = con; window.__lab = { camera, target, items, arms, get fight() { return fight; } };
   addEventListener("pageshow", e => { if (e.persisted) { launchT = -1; beam.scale.set(S, 1, S); beam.position.y = DECK_Y + .85; burst.material.opacity = 0; PG.select(PG.sel, true); } });
   dispatchEvent(new Event("pg:ready"));
 }
