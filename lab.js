@@ -666,6 +666,25 @@ export async function run(stage, PG) {
       const sp = []; for (let i = 0; i < 10; i++) { const s = add(g, mesh(new T.OctahedronGeometry(.025, 0), glow([0xff9ccf, 0xffd23f, 0x9ce8ff][i % 3], 3), false)); s.userData.o = Math.random() * 10; sp.push(s); }
       g.userData.tick = t => sp.forEach((s, i) => { const k = (t * .4 + s.userData.o) % 1; s.position.set(Math.sin(i * 2.1 + t) * .4, .25 + k * 1, Math.cos(i * 1.7 + t) * .25); s.scale.setScalar(Math.max(.01, Math.sin(k * Math.PI))); s.rotation.y = t * 3; });
       return g; },
+    traffic(c) { const g = G();
+      // a little road crossing with a working traffic light and two cars
+      const asph = std({ color: 0x2b2e34, roughness: .85 }), walk = std({ color: 0xbdb8ad, roughness: .9 }), grass = std({ color: 0x6aa043, roughness: 1 });
+      add(g, mesh(new T.BoxGeometry(1.2, .06, 1.2), grass), 0, .03);
+      add(g, mesh(new T.BoxGeometry(1.2, .07, .44), asph), 0, .05); add(g, mesh(new T.BoxGeometry(.44, .071, 1.2), asph), 0, .05);
+      for (const [x, z] of [[-.41, -.41], [.41, -.41], [.41, .41], [-.41, .41]]) add(g, mesh(new T.BoxGeometry(.36, .1, .36), walk), x, .06, z);
+      const dash = basic(0xe8c75a);
+      for (const k of [-.48, .48]) { add(g, mesh(new T.BoxGeometry(.16, .005, .02), dash, false), k, .088, 0); add(g, mesh(new T.BoxGeometry(.02, .005, .16), dash, false), 0, .088, k); }
+      const pole = add(g, G(), .3, .1, .3);
+      add(pole, mesh(new T.CylinderGeometry(.015, .015, .5, 8), std({ color: 0x3a3f46, metalness: .5, roughness: .4 })), 0, .25);
+      add(pole, mesh(new T.BoxGeometry(.09, .24, .08), std({ color: 0x1d2024, roughness: .5 })), 0, .56);
+      const lamps = [0xff3b30, 0xffc400, 0x3dff8b].map((col, i) => add(pole, mesh(new T.SphereGeometry(.024, 10, 8), glow(col, .2), false), 0, .63 - i * .07, .045));
+      const car = (col) => { const k = add(g, G()); add(k, mesh(new T.BoxGeometry(.13, .06, .26), std({ color: col, roughness: .35, metalness: .3 })), 0, .13);
+        add(k, mesh(new T.BoxGeometry(.11, .05, .13), std({ color: 0x223040, roughness: .2, metalness: .5 })), 0, .18, -.02); return k; };
+      const a = car(new T.Color(c).getHex()), b = car(0xe9e6df); b.rotation.y = Math.PI / 2;
+      g.userData.tick = t => { const ph = Math.floor(t / 2.2) % 3;
+        lamps.forEach((l, i) => l.material.emissiveIntensity = (i === 2 - ph) ? 3 : .15);
+        a.position.set(-.1, 0, ((t * .35) % 1.3) - .65); b.position.set(((t * .28 + .5) % 1.3) - .65, 0, .1); };
+      return g; },
     spark(c) { const g = G(), s = add(g, mesh(new T.IcosahedronGeometry(.28, 0), std({ color: 0x111111, emissive: new T.Color(c), emissiveIntensity: 1.6, flatShading: true, metalness: .6, roughness: .3 })), 0, .55);
       g.userData.tick = t => s.rotation.set(t, t * 1.3, 0); return g; }
   };

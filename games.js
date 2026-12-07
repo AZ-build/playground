@@ -17,7 +17,7 @@
      shelf     "arcade", "kids" or "lab" (lab = fresh experiments)
      icon      hologram drawing: orbit, dodo, speeder, zunex, bouncer,
                smashball, ascent, summit, puck, blade, letters,
-               unicorn, book, speech, spark
+               unicorn, book, speech, traffic, spark
      color     accent color (hex)
      home      where the code lives (shown small on the crate)
      extras    optional list of {title, url} shown as small buttons
@@ -77,6 +77,15 @@ window.PLAYGROUND_GAMES = [
     controls: "Thumb just below your skater, swipe to shoot",
     url: "games/puck-puck/",
     shelf: "lab", icon: "puck", color: "#ff3fb4", home: "lives here in playground"
+  },
+  {
+    id: "terraffic",
+    title: "Terraffic",
+    tagline: "Keep a growing town moving",
+    desc: "A little 3D island town that grows on its own. Paint streets, avenues, one-ways and tunnels, pick stop signs, lights or roundabouts, and beat rush hour. Save as many cities as you like.",
+    controls: "Drag to paint roads, two fingers to move the view",
+    url: "games/terraffic/",
+    shelf: "lab", icon: "traffic", color: "#3fd58a", home: "lives here in playground"
   },
   {
     id: "bouncer",

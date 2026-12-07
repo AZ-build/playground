@@ -18,7 +18,7 @@ index.html          the page and game menu
 lab.js              the 3D forge scene and one game piece per game
 assets/             real 3D models exported from the games
 games.js            the list of games: edit this to add, reorder or hide one
-games/<id>/         games that live here (Puck Puck, Arcblade, and future experiments)
+games/<id>/         games that live here (Puck Puck, Arcblade, Terraffic, and future experiments)
 ```
 
 ## Adding a game
