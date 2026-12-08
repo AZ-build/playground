@@ -88,6 +88,15 @@ window.PLAYGROUND_GAMES = [
     shelf: "lab", icon: "traffic", color: "#3fd58a", home: "lives here in playground"
   },
   {
+    id: "towerz",
+    title: "Towerz",
+    tagline: "Hold the island against skeleton raids",
+    desc: "A cozy toy-diorama city defense. Build walls, archer and catapult towers, and moats that flood when they reach the sea. Survive 12 waves and your town grows; lose the castle and it's over.",
+    controls: "Tap to build, drag to move the view",
+    url: "games/towerz/",
+    shelf: "lab", icon: "spark", color: "#e0b04a", home: "lives here in playground"
+  },
+  {
     id: "bouncer",
     title: "Bouncer",
     tagline: "Side-scroller between two platforms",
