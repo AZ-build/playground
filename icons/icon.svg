@@ -1,23 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1e26"/><stop offset="1" stop-color="#050507"/></linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a7aeb8"/><stop offset=".45" stop-color="#2a2e35"/><stop offset=".7" stop-color="#5f656f"/><stop offset="1" stop-color="#1b1d22"/></linearGradient>
-    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#727a86"/><stop offset=".5" stop-color="#3a3f47"/><stop offset="1" stop-color="#22252b"/></linearGradient>
-    <radialGradient id="orb" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffb3e1"/><stop offset="1" stop-color="#ff3fb4"/></radialGradient>
-    <filter id="g" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="bg" cx=".5" cy=".95" r="1"><stop offset="0" stop-color="#5a2bb0"/><stop offset=".55" stop-color="#2a1463"/><stop offset="1" stop-color="#160a38"/></radialGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>
+    <linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ffb21f"/></linearGradient>
+    <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fc8"/><stop offset="1" stop-color="#ff3f9a"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ff7ff"/><stop offset="1" stop-color="#21c8e8"/></linearGradient>
   </defs>
-  <rect x="6" y="6" width="500" height="500" rx="114" fill="url(#rim)"/>
-  <rect x="18" y="18" width="476" height="476" rx="104" fill="url(#bg)"/>
-  <!-- the fabricator -->
-  <rect x="262" y="96" width="190" height="262" rx="22" fill="url(#body)"/><rect x="300" y="128" width="120" height="62" rx="8" fill="#020405" stroke="#1b1d22" stroke-width="4"/><rect x="314" y="164" width="70" height="10" rx="3" fill="#ff3fb4" filter="url(#g)"/>
-  <rect x="262" y="330" width="190" height="28" fill="#f5b700"/>
-  <path d="M272 358l14-28h16l-14 28zM312 358l14-28h16l-14 28zM352 358l14-28h16l-14 28zM392 358l14-28h16l-14 28zM432 358l14-28h6v12l-8 16z" fill="#111"/>
-  <rect x="250" y="168" width="34" height="150" rx="8" fill="#020304" stroke="#3ef6ff" stroke-width="10" filter="url(#g)"/>
-  <!-- conveyor -->
-  <rect x="56" y="318" width="214" height="30" rx="8" fill="#14161c"/>
-  <path d="M60 362H262" stroke="#3ef6ff" stroke-width="9" stroke-linecap="round" filter="url(#g)"/>
-  <!-- the game popping out -->
-  <circle cx="160" cy="258" r="64" fill="#ff3fb4" filter="url(#g)" opacity=".9"/>
-  <circle cx="160" cy="258" r="56" fill="url(#orb)"/>
-  <path d="M196 186l10-30M220 204l26-20M226 234l30-4" stroke="#ffd0ec" stroke-width="8" stroke-linecap="round" filter="url(#g)"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="270" r="210" fill="url(#glow)"/>
+  <g fill="#fff" opacity=".9"><circle cx="92" cy="96" r="5"/><circle cx="420" cy="120" r="4"/><circle cx="440" cy="400" r="5"/><circle cx="70" cy="390" r="4"/></g>
+  <path d="M110 150l8 22 22 8-22 8-8 22-8-22-22-8 22-8z" fill="#7ddc6a"/>
+  <path d="M410 300l7 18 18 7-18 7-7 18-7-18-18-7 18-7z" fill="#ffd23f"/>
+  <circle cx="412" cy="196" r="14" fill="none" stroke="#ff9a3c" stroke-width="9"/>
+  <!-- fan of game tiles -->
+  <g transform="rotate(-16 256 400)"><rect x="150" y="150" width="212" height="250" rx="40" fill="url(#c)" stroke="#2a1650" stroke-width="12"/></g>
+  <g transform="rotate(14 256 400)"><rect x="150" y="150" width="212" height="250" rx="40" fill="url(#p)" stroke="#2a1650" stroke-width="12"/></g>
+  <g>
+    <rect x="146" y="132" width="220" height="262" rx="42" fill="#c98a00" transform="translate(0 12)"/>
+    <rect x="146" y="132" width="220" height="262" rx="42" fill="url(#y)" stroke="#2a1650" stroke-width="12"/>
+    <rect x="170" y="156" width="172" height="120" rx="24" fill="#2a1650" opacity=".14"/>
+    <circle cx="256" cy="216" r="50" fill="#fff" stroke="#2a1650" stroke-width="10"/>
+    <path d="M240 190v52l42-26z" fill="#ff3f9a" stroke="#2a1650" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="178" y="300" width="120" height="22" rx="11" fill="#2a1650"/>
+    <rect x="178" y="336" width="80" height="16" rx="8" fill="#2a1650" opacity=".45"/>
+  </g>
 </svg>
