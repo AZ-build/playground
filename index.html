@@ -2,442 +2,520 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#050507">
-<title>Playground · Fabrication Lab</title>
-<meta name="description" content="Adrian's game playground. Pick a game and the fabricator prints it onto the belt.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b0f3b">
+<title>Playground</title>
+<meta name="description" content="Pick a game and play! Swipe through all of Adrian's games.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Playground">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="Playground">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Tilt+Neon&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
-/* FABRICATION LAB
-   Top: a real-looking 3D lab. A steel fabricator hums, then spits each game out
-   onto a conveyor as its own object (a planet, an egg, a speeder...).
-   Bottom: the menu. Every game on one scrollable rack, PLAY within thumb reach. */
-*{box-sizing:border-box;margin:0;padding:0}
+/* PLAYGROUND — GAME SHELF
+   One big swipeable row of game tiles. The middle tile is "awake" (its little
+   scene animates, the background takes its color), tap it to play.
+   Art for each tile is in art.js, the game list is games.js.
+   The old 3D Fabrication Lab lives at lobby-classic/. */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
-  --void:#050507;--panel:#0b0c10;--raise:#14161c;--edge:rgba(255,255,255,.07);
-  --text:#e8f1ff;--soft:#a9b4c6;--mute:#677285;
-  --cy:#3ef6ff;--mg:#ff3fb4;--gd:#ffc23a;--c:#3ef6ff;
-  --sign:"Tilt Neon",system-ui,sans-serif;--f:"Chakra Petch",system-ui,-apple-system,sans-serif;
-  --stageH:clamp(260px,48vh,520px);
-  --steel:radial-gradient(circle at 50% 28%,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),conic-gradient(from 20deg,#2a2e35,#5f656f,#22252b,#4b515a,#2a2e35,#5f656f,#22252b,#4b515a,#2a2e35);
+  --ink:#2a1650;--night:#1b0f3b;--c:#ffb21f;
+  --cw:clamp(220px,min(76vw,440px,calc((100dvh - 330px) * 1.05)),440px);
+  --gap:clamp(8px,3vw,22px);
+  --title:"Lilita One",system-ui,sans-serif;--f:"Nunito",system-ui,-apple-system,sans-serif;
 }
-@media (min-width:900px){:root{--stageH:clamp(320px,56vh,640px)}}
-html,body{height:100%;background:var(--void);color:var(--text);overflow:hidden;font:400 15px/1.4 var(--f);
-  -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
-button,input{font:inherit;color:inherit;background:none;border:0}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:8px}
-.neon{--n:var(--c);color:color-mix(in srgb,var(--n) 25%,#fff);
-  text-shadow:0 0 1px #fff,0 0 2px var(--n),0 0 6px color-mix(in srgb,var(--n) 55%,transparent)}
+html,body{height:100%}
+body{background:var(--night);color:#fff;font-family:var(--f);overflow:hidden;height:100dvh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 
-/* ---------- stage (3D) ---------- */
-#stage{position:fixed;left:0;right:0;top:0;height:var(--stageH);overflow:hidden;
-  background:radial-gradient(ellipse 70% 80% at 60% 40%,#0d1018,#050507)}
-#stage canvas{display:block;width:100%;height:100%}
-#hdr{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 16px 0;display:flex;align-items:flex-start;justify-content:space-between;z-index:3;pointer-events:none}
-#logo{--n:var(--cy);font:400 clamp(28px,7vw,44px)/1 var(--sign);animation:power 1.6s steps(1) both .2s}
-@keyframes power{0%{opacity:.08}8%{opacity:.9}10%{opacity:.15}18%{opacity:1}21%{opacity:.4}26%,100%{opacity:1}}
-#brand{display:flex;align-items:center;gap:12px}
-#brand img{width:clamp(38px,9vw,52px);height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7)) drop-shadow(0 0 10px rgba(62,246,255,.25))}
-#sub{margin-top:6px;font:600 10px var(--f);letter-spacing:.32em;text-transform:uppercase;color:var(--mute)}
-.knobs{display:flex;gap:8px;pointer-events:auto}
-.round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--steel);color:#dfe6f0;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.7)}
-.round:active{filter:brightness(1.25);transform:scale(.96)}
-.round svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.round.off{color:var(--mute)}
-#fallback{position:absolute;inset:0;display:none;place-items:center;color:var(--mute);font-size:13px;letter-spacing:.2em;text-transform:uppercase}
-#stage.nogl #fallback{display:grid}
+/* ---------- living background ---------- */
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 80% at 50% 110%,#3a1a7a 0%,#1b0f3b 55%,#120a2a 100%)}
+.blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;filter:blur(80px);opacity:.5;background:var(--c);transition:background-color .9s ease;animation:drift 18s ease-in-out infinite alternate}
+.blob.b1{left:-30vmax;top:-35vmax}
+.blob.b2{right:-35vmax;bottom:-40vmax;animation-duration:23s;animation-delay:-6s;opacity:.38}
+.blob.b3{left:20vw;top:40vh;width:40vmax;height:40vmax;background:#ff3fb4;opacity:.18;animation-duration:27s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+#shapes{position:absolute;inset:0}
+#shapes svg{position:absolute;overflow:visible;opacity:.85;will-change:transform}
+#shapes .sh{animation:floaty 7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes floaty{from{transform:translateY(-10px) rotate(-14deg)}to{transform:translateY(12px) rotate(16deg)}}
 
-/* ---------- panel: the console desk in the room ----------
-   Gunmetal control console: a beveled lip with a hazard band, a CRT readout,
-   a heavy arcade LAUNCH button, rocker switches with LEDs, a recessed bay of
-   game cartridges and a SCROLL lever (drag it, it clicks into a notch per row). */
-#panel{position:fixed;left:0;right:0;bottom:0;top:calc(var(--stageH) - 18px);display:flex;flex-direction:column;z-index:4;
-  background:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),
-    radial-gradient(120% 60% at 50% 0%,rgba(255,255,255,.05),transparent 60%),
-    linear-gradient(180deg,#24272d,#16181c 34%,#0c0d10);
-  border-radius:16px 16px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.8)}
-#lip{position:relative;flex:none;height:24px;border-radius:16px 16px 0 0;
-  background:radial-gradient(circle at 16px 12px,#9aa1ab 0 2px,#2a2e35 2.6px,transparent 3.4px),
-    radial-gradient(circle at calc(100% - 16px) 12px,#9aa1ab 0 2px,#2a2e35 2.6px,transparent 3.4px),
-    linear-gradient(180deg,#8b929c,#4a5058 18%,#2b2f36 52%,#1a1c21);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 #050607}
-#lip::before{content:"";position:absolute;top:9px;left:34px;right:34px;height:3px;border-radius:2px;transition:background .4s,box-shadow .4s;
-  background:color-mix(in srgb,var(--c) 35%,#fff);box-shadow:0 0 3px var(--c),0 0 10px color-mix(in srgb,var(--c) 60%,transparent)}
-#lip::after{content:"";position:absolute;left:0;right:0;top:26px;height:5px;opacity:.85;
-  background:repeating-linear-gradient(-45deg,#e8a91c 0 7px,#121317 7px 14px);box-shadow:0 1px 0 rgba(0,0,0,.8)}
+/* ---------- header ---------- */
+header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0}
+#logo{font:400 clamp(32px,8.5vw,58px)/1 var(--title);letter-spacing:.01em;white-space:nowrap;cursor:pointer}
+#logo span{display:inline-block;color:var(--lc);text-shadow:0 3px 0 rgba(0,0,0,.28),0 0 18px color-mix(in srgb,var(--lc) 45%,transparent);animation:wave 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * .11s)}
+#logo span.jump{animation:jump .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes wave{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px) rotate(-4deg)}}
+@keyframes jump{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-22px) scale(1.25,.85) rotate(-10deg)}70%{transform:translateY(2px) scale(.9,1.12)}100%{transform:none}}
+#sub{font-weight:900;font-size:clamp(13px,3.4vw,16px);color:#ffffffcc;margin-top:4px;letter-spacing:.02em}
+.tools{display:flex;gap:8px;align-items:center}
+.pill{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 2px rgba(255,255,255,.16);font:800 13px/1 var(--f);color:#fff;text-decoration:none;transition:transform .15s,background .2s}
+.pill:active{transform:scale(.92)}
+.pill svg{width:20px;height:20px;flex:0 0 auto}
+.pill.icon{padding:0}
+@media (max-width:520px){.pill .lbl{display:none}.pill{padding:0}}
 
-#now{display:flex;align-items:stretch;gap:12px;padding:16px clamp(10px,2.4vw,24px) 10px}
-#now .meta{flex:1;min-width:0;position:relative;padding:8px 12px 9px;border-radius:10px;border:3px solid transparent;overflow:hidden;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px) padding-box,
-    radial-gradient(130% 120% at 30% 0%,color-mix(in srgb,var(--c) 16%,#03090b),#020405 75%) padding-box,
-    linear-gradient(180deg,#0a0b0d,#3a3f47 40%,#6b717b) border-box;
-  box-shadow:inset 0 0 18px rgba(0,0,0,.9),inset 0 0 30px color-mix(in srgb,var(--c) 10%,transparent),0 1px 0 rgba(255,255,255,.08);transition:background .4s}
-#now .meta::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.07),transparent 38%)}
-#nowKicker{font:600 10px var(--f);letter-spacing:.28em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 55%,#7d8796)}
-#nowKicker::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--c);box-shadow:0 0 6px var(--c);animation:blink 1.6s steps(1) infinite}
-@keyframes blink{60%{opacity:.25}}
-#nowTitle{font:400 clamp(24px,6vw,36px)/1.05 var(--sign);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
-#nowTag{color:var(--soft);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#nowExtras{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-#nowExtras:empty{display:none}
-#nowExtras a{font:600 12px var(--f);letter-spacing:.06em;text-decoration:none;color:var(--text);padding:3px 9px;border-radius:5px;
-  background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 50%,transparent)}
-#nowExtras a:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
-/* LAUNCH: an arcade button sitting in a bolted steel housing */
-.launch{flex:none;position:relative;display:grid;place-items:center;padding:8px 9px 13px;border-radius:14px;
-  background:radial-gradient(circle at 8px 8px,#9aa1ab 0 1.6px,transparent 2.4px),radial-gradient(circle at calc(100% - 8px) 8px,#9aa1ab 0 1.6px,transparent 2.4px),
-    radial-gradient(circle at 8px calc(100% - 8px),#9aa1ab 0 1.6px,transparent 2.4px),radial-gradient(circle at calc(100% - 8px) calc(100% - 8px),#9aa1ab 0 1.6px,transparent 2.4px),
-    linear-gradient(180deg,#3b4048,#1b1d22);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.6),0 0 0 1px #050607,0 6px 16px rgba(0,0,0,.6)}
-.launch::after{content:"LAUNCH";position:absolute;bottom:1px;font:700 7.5px var(--f);letter-spacing:.34em;color:#7d8796}
-#play{display:flex;align-items:center;gap:10px;height:56px;padding:0 24px 0 20px;border-radius:12px;text-decoration:none;position:relative;top:-3px;
-  font:700 17px var(--f);letter-spacing:.18em;text-transform:uppercase;color:#f4ffff;
-  background:radial-gradient(120% 140% at 50% 0%,color-mix(in srgb,var(--c) 55%,#041416),color-mix(in srgb,var(--c) 18%,#03080a) 70%);
-  box-shadow:0 4px 0 color-mix(in srgb,var(--c) 30%,#05080a),0 5px 0 #000,0 0 14px color-mix(in srgb,var(--c) 40%,transparent),
-    inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,#fff),inset 0 2px 0 rgba(255,255,255,.35),inset 0 0 16px color-mix(in srgb,var(--c) 60%,transparent);
-  text-shadow:0 0 1px #fff,0 0 10px var(--c);transition:box-shadow .4s,background .4s,top .06s}
-#play svg{width:18px;height:18px;fill:#fff;filter:drop-shadow(0 0 4px var(--c))}
-#play:active,#play.down{top:1px;box-shadow:0 0 0 color-mix(in srgb,var(--c) 30%,#05080a),0 1px 0 #000,0 0 22px var(--c),
-  inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,#fff),inset 0 0 24px var(--c)}
+/* ---------- the shelf ---------- */
+main{flex:1;min-height:0;position:relative;display:flex;align-items:center}
+#track{flex:1;height:100%;display:flex;align-items:center;gap:var(--gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;cursor:grab;outline:none}
+#track::-webkit-scrollbar{display:none}
+#track.drag{scroll-snap-type:none;cursor:grabbing}
+.spacer{flex:0 0 calc(50vw - var(--cw) / 2 - var(--gap));height:1px}
+.card{--c:#ffb21f;flex:0 0 var(--cw);scroll-snap-align:center;scroll-snap-stop:always;position:relative;display:flex;flex-direction:column;padding:10px;border-radius:30px;text-decoration:none;color:var(--ink);
+  background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.22) 1.5px,transparent 2px) 0 0/14px 14px,linear-gradient(160deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 78%,#000));
+  box-shadow:0 8px 0 color-mix(in srgb,var(--c) 55%,#000),0 22px 40px rgba(0,0,0,.4);transform-origin:50% 100%;will-change:transform;transition:box-shadow .3s}
+.card.on{box-shadow:0 0 0 4px #fff,0 8px 0 4px color-mix(in srgb,var(--c) 55%,#000),0 0 60px color-mix(in srgb,var(--c) 70%,transparent),0 26px 50px rgba(0,0,0,.45)}
+.art{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:200/140;background:#000;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
+.art svg{display:block;width:100%;height:100%}
+.art::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18),inset 0 10px 18px rgba(255,255,255,.18);pointer-events:none}
+.info{display:flex;align-items:center;gap:10px;padding:12px 4px 4px 8px}
+.txt{flex:1;min-width:0}
+.card h2{font:400 clamp(22px,calc(var(--cw) * .085),31px)/1.02 var(--title);letter-spacing:.01em}
+.card p{font-weight:800;font-size:clamp(12.5px,calc(var(--cw) * .042),15px);line-height:1.2;margin-top:4px;opacity:.78;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.go{flex:0 0 auto;width:clamp(52px,calc(var(--cw) * .19),66px);aspect-ratio:1;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .2s}
+.go svg{width:44%;height:44%;margin-left:8%;fill:color-mix(in srgb,var(--c) 70%,#000)}
+.card.on .go{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.card:active .go{transform:scale(.9)}
+.new{position:absolute;top:-12px;right:-8px;z-index:2;font:400 17px/1 var(--title);letter-spacing:.04em;color:#fff;background:#ff2d6f;padding:8px 12px 7px;border-radius:999px;box-shadow:0 4px 0 #a3003b,0 0 0 3px #fff;transform:rotate(12deg);animation:sticker 2.4s ease-in-out infinite}
+@keyframes sticker{0%,100%{transform:rotate(12deg) scale(1)}50%{transform:rotate(4deg) scale(1.08)}}
 
-/* the bay: recessed tray of game cartridges + the scroll lever */
-#bay{flex:1;min-height:0;display:flex;margin:0 clamp(10px,2.4vw,24px) calc(env(safe-area-inset-bottom) + 10px);border-radius:12px;position:relative;
-  background:linear-gradient(180deg,#050607,#0a0b0e);box-shadow:inset 0 4px 12px rgba(0,0,0,.95),inset 0 0 0 1px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.07)}
-#rack{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 16px;scrollbar-width:none;
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 10px;align-content:start}
-#rack::-webkit-scrollbar{display:none}
-@media (min-width:900px){#rack{grid-template-columns:repeat(6,1fr)}}
-@media (max-width:420px){#rack{grid-template-columns:repeat(2,1fr);gap:12px 8px;padding:8px 6px 16px 8px}}
-.card{--gc:#3ef6ff;position:relative;top:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:10px;min-height:118px;
-  background:radial-gradient(circle at 7px calc(100% - 7px),#5d636d 0 1.5px,transparent 2.2px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#5d636d 0 1.5px,transparent 2.2px),
-    linear-gradient(180deg,#22252b,#121418);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -2px 0 rgba(0,0,0,.5),0 0 0 1px #040506,0 3px 0 #040506,0 6px 12px rgba(0,0,0,.6);
-  transition:top .06s,box-shadow .25s}
-.card:active{top:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px #040506,0 1px 0 #040506}
-.card .ico{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gc) 22%,transparent),transparent 70%),#030405;
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc) 30%,transparent),inset 0 2px 5px rgba(0,0,0,.8)}
-.card .ico svg{width:30px;height:30px;fill:none;stroke:color-mix(in srgb,var(--gc) 35%,#fff);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 0 2px var(--gc)) drop-shadow(0 0 6px var(--gc))}
-.card b{font:600 15px/1.15 var(--f)}
-.card span{font-size:12px;line-height:1.3;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.card i{position:absolute;top:10px;right:10px;font:700 9px var(--f);font-style:normal;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
-.card i.new{color:#000;background:var(--gd);padding:2px 6px;border-radius:4px;box-shadow:0 0 10px rgba(255,194,58,.5)}
-.card::before{content:"";position:absolute;left:50%;top:5px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:#2a2e36;transition:background .2s,box-shadow .2s}
-.card.sel::before{background:color-mix(in srgb,var(--gc) 40%,#fff);box-shadow:0 0 6px var(--gc),0 0 12px var(--gc)}
-.card.sel{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gc) 60%,#fff),0 0 0 1px #040506,0 3px 0 #040506,0 0 14px color-mix(in srgb,var(--gc) 45%,transparent),0 0 34px color-mix(in srgb,var(--gc) 20%,transparent)}
-.card.sel::after{content:"TAP AGAIN TO PLAY";position:absolute;left:12px;bottom:0;transform:translateY(50%);font:700 8.5px var(--f);letter-spacing:.2em;color:#000;
-  background:color-mix(in srgb,var(--gc) 70%,#fff);padding:2px 7px;border-radius:4px}
-@media (hover:hover){.card.sel::after{content:"CLICK AGAIN TO PLAY"}}
-#empty{grid-column:1/-1;color:var(--mute);text-align:center;padding:30px 0;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+/* scene animations (only run on the awake tiles) */
+.art *{transform-box:fill-box;transform-origin:center}
+.card:not(.near) .art *{animation-play-state:paused!important}
+.a-bob{animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.a-float{animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-7px) rotate(8deg)}}
+.a-spin{animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.a-tw{animation:tw 1.8s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25;transform:scale(.6)}}
+.a-rise{animation:rise 6s linear infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateY(-175px);opacity:0}}
+.a-sway{animation:sway 2.6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+.a-wob{animation:wob 1.6s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.a-cloud{animation:cloud 14s linear infinite}
+@keyframes cloud{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+.a-run{animation:run .42s ease-in-out infinite}
+@keyframes run{50%{transform:translateY(-4px) rotate(-2deg)}}
+.a-dash{animation:dash .5s linear infinite}
+@keyframes dash{to{transform:translateX(-28px)}}
+.a-wave{animation:wave2 2.4s linear infinite}
+@keyframes wave2{to{transform:translateX(20px)}}
+.a-flag{animation:flag .7s ease-in-out infinite alternate}
+@keyframes flag{to{transform:scaleX(.82) skewY(-6deg)}}
+.a-arrow{animation:arrow 2.2s linear infinite}
+@keyframes arrow{0%{transform:translate(-30px,10px);opacity:0}10%{opacity:1}70%{opacity:1}100%{transform:translate(160px,-50px);opacity:0}}
+.a-light1{animation:l1 3s steps(1) infinite}.a-light2{animation:l2 3s steps(1) infinite}
+@keyframes l1{50%{fill:#5a2a2a}}@keyframes l2{0%{fill:#1f4a2e}50%{fill:#38e07a}}
+.a-blink{animation:blink 3.5s infinite}
+@keyframes blink{0%,44%,52%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+.a-peek{animation:peek 4s ease-in-out infinite}
+@keyframes peek{0%,100%{transform:translateY(6px)}40%,70%{transform:translateY(-4px)}}
+.a-look{animation:look 3s ease-in-out infinite}
+@keyframes look{0%,100%{transform:translateX(0)}40%,60%{transform:translateX(-2px)}}
+.a-road{animation:road .45s linear infinite}
+@keyframes road{to{stroke-dashoffset:-16}}
+.a-steer{animation:steer 2.4s ease-in-out infinite}
+@keyframes steer{0%,100%{transform:translateX(-22px) rotate(-6deg)}50%{transform:translateX(22px) rotate(6deg)}}
+.a-pulse{animation:pls 2.4s ease-in-out infinite}
+@keyframes pls{50%{transform:scale(1.12)}}
+.a-aim{animation:aim 3.6s ease-in-out infinite}
+@keyframes aim{0%,100%{transform:translate(70px,60px)}30%{transform:translate(100px,82px)}60%{transform:translate(150px,92px)}80%{transform:translate(120px,40px)}}
+.a-bolt{animation:bolt 1.4s ease-in infinite}
+@keyframes bolt{0%{transform:scale(.4);opacity:0}20%{opacity:1}100%{transform:translate(var(--bx,40px),40px) scale(3);opacity:0}}
+.a-swing{animation:swing 1.8s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes swing{0%,100%{transform:rotate(-28deg)}45%,55%{transform:rotate(30deg)}}
+.a-scroll{animation:scroll 5s linear infinite}
+@keyframes scroll{to{transform:translateX(-200px)}}
+.a-plat{animation:plat 2.8s ease-in-out infinite}
+@keyframes plat{50%{transform:translateX(22px)}}
+.a-bounce{animation:bnc 1s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes bnc{0%,100%{transform:translateY(-44px)}50%{transform:translateY(44px)}}
+.a-kick{animation:spin 1s linear infinite}
+.a-fall{animation:fall 3.2s linear infinite}
+@keyframes fall{to{transform:translateY(170px)}}
+.a-hop{animation:hop 1.2s cubic-bezier(.3,0,.7,1) infinite alternate}
+@keyframes hop{to{transform:translateY(-70px)}}
+.a-roll{animation:spin 1.2s linear infinite}
+.a-flash{animation:flash 2.6s steps(1) infinite}
+@keyframes flash{0%,100%{opacity:0}62%{opacity:1}66%{opacity:0}70%{opacity:1}74%{opacity:0}}
 
-/* SCROLL lever: a T-handle in a slot. Drag it; it clacks into a notch per row of games */
-#lever{flex:none;width:50px;position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
-  border-left:1px solid #000;box-shadow:inset 1px 0 0 rgba(255,255,255,.05);border-radius:0 12px 12px 0;
-  background:linear-gradient(90deg,#15171b,#202329 50%,#15171b)}
-#lever .slot{position:absolute;left:50%;top:18px;bottom:30px;width:10px;margin-left:-5px;border-radius:6px;background:#000;
-  box-shadow:inset 0 2px 4px #000,0 0 0 2px #2b2f36,0 0 0 3px #08090b}
-#lever .fill{position:absolute;left:2px;right:2px;top:2px;height:0;border-radius:4px;background:color-mix(in srgb,var(--cy) 50%,#fff);box-shadow:0 0 6px var(--cy),0 0 12px var(--cy);opacity:.75}
-#lever .notches{position:absolute;left:5px;right:5px;top:18px;bottom:30px;pointer-events:none}
-#lever .notches i{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,#596069 0 8px,transparent 8px calc(100% - 8px),#596069 calc(100% - 8px))}
-#lever .notches i.hit{background:linear-gradient(90deg,var(--cy) 0 8px,transparent 8px calc(100% - 8px),var(--cy) calc(100% - 8px));box-shadow:0 0 4px var(--cy)}
-#lever .arr{position:absolute;left:0;right:0;text-align:center;font:700 9px/1 var(--f);color:#596069}
-#lever .arr.up{top:5px}#lever .arr.dn{bottom:17px}
-#lever .lbl{position:absolute;left:0;right:0;bottom:5px;text-align:center;font:700 7px var(--f);letter-spacing:.2em;color:#6c7480;padding-left:.2em}
-#lever .handle{position:absolute;left:50%;top:0;width:42px;height:26px;margin-left:-21px;will-change:transform;
-  transform:translateY(var(--y,18px)) rotateX(var(--tilt,0deg));transition:filter .15s}
-#lever .grip{position:absolute;inset:0;border-radius:7px;
-  background:repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 1px,transparent 1px 4px),linear-gradient(180deg,#c3c9d2,#6a717b 30%,#353a42 55%,#22252b 80%,#4f555e);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 1px #050607,0 5px 8px rgba(0,0,0,.8)}
-#lever .grip::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;
-  background:color-mix(in srgb,var(--cy) 50%,#fff);box-shadow:0 0 4px var(--cy),0 0 10px var(--cy)}
-#lever.held{cursor:grabbing}
-#lever.held .handle{filter:brightness(1.18) drop-shadow(0 0 8px rgba(62,246,255,.55))}
-#lever.held .grip{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 1px #050607,0 9px 14px rgba(0,0,0,.85)}
-#lever.locked{cursor:default}
-#lever.locked .grip::after{background:#3a4048;box-shadow:none}
-#lever.locked .fill{opacity:0}
-#lever.bump .handle{animation:bump .22s}
-@keyframes bump{40%{filter:brightness(1.5) drop-shadow(0 0 10px var(--cy))}}
-#keys{position:absolute;right:clamp(14px,3vw,28px);top:-30px;font:500 11px var(--f);color:var(--mute);letter-spacing:.06em;pointer-events:none}
-#keys kbd{font:600 10px var(--f);border:1px solid #2a2e38;border-radius:4px;padding:0 4px;margin:0 1px;color:var(--soft)}
-@media (hover:none),(max-width:700px){#keys{display:none}}
+/* ---------- arrows (mouse/desktop) ---------- */
+.arrow{position:absolute;top:50%;z-index:3;width:58px;height:58px;margin-top:-29px;border-radius:50%;border:0;cursor:pointer;display:none;place-items:center;background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.3),0 10px 24px rgba(0,0,0,.3);transition:transform .15s,opacity .2s}
+.arrow svg{width:26px;height:26px}
+.arrow:hover{transform:scale(1.08)}.arrow:active{transform:scale(.92)}
+.arrow[disabled]{opacity:0;pointer-events:none}
+#prev{left:max(16px,calc(50vw - var(--cw) / 2 - 120px))}#next{right:max(16px,calc(50vw - var(--cw) / 2 - 120px))}
+@media (hover:hover) and (pointer:fine){.arrow{display:grid}}
 
-/* 3D mode: the whole screen is the lab; the menu is the 3D console desk in console.js */
-html.pg3d #stage{height:100%}
-html.pg3d #panel{display:none}
-#flash{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,var(--c),transparent 65%);opacity:0;pointer-events:none;z-index:20;transition:opacity .35s}
-#flash.on{opacity:.9}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+/* ---------- bottom: dock + surprise ---------- */
+footer{position:relative;padding:4px 0 calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;align-items:center;gap:10px}
+#dock{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:100%;padding:10px 16px 8px;scroll-behavior:smooth}
+#dock::-webkit-scrollbar{display:none}
+.dot{all:unset;cursor:pointer;flex:0 0 auto;width:42px;height:42px;border-radius:14px;background:var(--c);display:grid;place-items:center;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 50%,#000);transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s;opacity:.8}
+.dot svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.dot.on{transform:translateY(-5px) scale(1.18);opacity:1;box-shadow:0 0 0 3px #fff,0 6px 0 3px color-mix(in srgb,var(--c) 50%,#000)}
+#surprise{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;height:52px;padding:0 22px 0 14px;border-radius:999px;font:400 21px/1 var(--title);letter-spacing:.02em;color:var(--ink);background:linear-gradient(180deg,#fff,#ffe9fb);box-shadow:0 5px 0 #c9a3d9,0 12px 26px rgba(0,0,0,.35);transition:transform .15s}
+#surprise:active{transform:translateY(3px);box-shadow:0 2px 0 #c9a3d9}
+#surprise svg{width:34px;height:34px}
+#surprise.roll svg{animation:roll .9s cubic-bezier(.3,.7,.4,1.3)}
+@keyframes roll{to{transform:rotate(720deg) scale(1.1)}}
+@media (max-height:600px){#dock{display:none}footer{padding-top:0}}
+@media (max-height:500px){
+  :root{--cw:min(46vw,calc((100dvh - 150px) * 1.25))}
+  header{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}header #sub{display:none}#logo{font-size:28px}.pill{height:34px;min-width:34px}
+  #surprise{height:40px;font-size:16px}#surprise svg{width:26px;height:26px}footer{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  .card{padding:7px;border-radius:22px}.art{border-radius:16px}.card p{display:none}.info{padding:6px 2px 2px 6px}.go{width:44px}.card h2{font-size:20px}.new{font-size:13px;padding:6px 9px 5px}}
+
+/* ---------- first-visit swipe hint ---------- */
+#hint{position:absolute;left:50%;bottom:8%;z-index:4;width:84px;margin-left:-42px;pointer-events:none;animation:swipe 2.2s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));transition:opacity .4s}
+#hint.gone{opacity:0}
+@keyframes swipe{0%{transform:translateX(50px) rotate(10deg);opacity:0}15%{opacity:1}70%{transform:translateX(-50px) rotate(-6deg);opacity:1}100%{transform:translateX(-60px);opacity:0}}
+
+/* ---------- launch ---------- */
+#launch{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;background:var(--c);clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .6s cubic-bezier(.6,0,.3,1);pointer-events:none;color:var(--ink)}
+#launch.open{clip-path:circle(150% at var(--x,50%) var(--y,50%));pointer-events:auto}
+#launch .big{font:400 clamp(40px,12vw,90px)/1 var(--title);transform:scale(.5);transition:transform .5s .2s cubic-bezier(.3,1.6,.5,1)}
+#launch .sm{font:900 20px/1 var(--f);margin-top:12px;opacity:0;transition:opacity .3s .35s}
+#launch.open .big{transform:none}#launch.open .sm{opacity:.8}
+#fx{position:fixed;inset:0;z-index:21;pointer-events:none;width:100%;height:100%}
+
+@media (prefers-reduced-motion:reduce){.art *,#shapes .sh,.blob,#logo span{animation:none!important}}
+.fallback{padding:20px;display:grid;gap:10px}
+.fallback a{color:#fff;font-weight:900;font-size:20px}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="stage">
-  <div id="hdr">
-    <div id="brand"><img src="icons/icon.svg" alt="" width="46" height="46"><div><div id="logo" class="neon">Playground</div><div id="sub">Fabrication lab · FAB-01</div></div></div>
-    <div class="knobs">
-      <button class="round" id="diceBtn" title="Surprise me (R)" aria-label="Surprise me"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>
-      <button class="round" id="muteBtn" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24" id="muteIco"></svg></button>
-    </div>
-  </div>
-  <div id="fallback">Fabricator offline · pick a game below</div>
-</div>
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div id="shapes"></div></div>
 
-<section id="panel" aria-label="Games">
-  <div id="lip"></div>
-  <div id="keys"><kbd>←</kbd><kbd>→</kbd> browse · <kbd>Enter</kbd> play · <kbd>R</kbd> surprise</div>
-  <div id="now">
-    <div class="meta">
-      <div id="nowKicker">Now fabricating</div>
-      <div id="nowTitle" class="neon">…</div>
-      <div id="nowTag"></div>
-      <div id="nowExtras"></div>
-    </div>
-    <div class="launch"><a id="play" href="#"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Play</a></div>
+<header>
+  <div>
+    <div id="logo" aria-label="Playground"></div>
+    <div id="sub">Swipe to pick a game!</div>
   </div>
-  <div id="bay">
-    <div id="rack" role="listbox" aria-label="All games"></div>
-    <div id="lever" role="slider" tabindex="0" aria-label="Scroll lever" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="arr up">▲</div><div class="slot"><div class="fill"></div></div><div class="notches"></div>
-      <div class="handle"><div class="grip"></div></div><div class="arr dn">▼</div><div class="lbl">SCROLL</div>
-    </div>
+  <div class="tools">
+    <button class="pill icon" id="mute" aria-label="Sound on or off"></button>
+    <a class="pill" href="lobby-classic/" title="The old 3D Fabrication Lab" aria-label="Classic 3D lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20V10l4 3V9l4 3V7l4 3v10"/><path d="M17 4h2v3"/></svg><span class="lbl">3D Lab</span></a>
   </div>
-</section>
-<div id="flash"></div>
+</header>
+
+<main>
+  <button class="arrow" id="prev" aria-label="Previous game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="track" tabindex="0" aria-label="Games"></div>
+  <button class="arrow" id="next" aria-label="Next game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  <svg id="hint" viewBox="0 0 64 64" aria-hidden="true"><path d="M26 58c-6 0-10-4-13-9l-7-12c-1-2 0-5 3-5 2 0 3 1 4 3l3 5V12a4 4 0 018 0v16V8a4 4 0 018 0v20-16a4 4 0 018 0v18-10a4 4 0 018 0v18c0 12-6 20-16 20z" fill="#fff" stroke="#2a1650" stroke-width="3" stroke-linejoin="round"/></svg>
+</main>
+
+<footer>
+  <div id="dock" role="tablist" aria-label="Jump to a game"></div>
+  <button id="surprise"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="9" fill="#ff4fd8" stroke="#2a1650" stroke-width="3"/><g fill="#fff"><circle cx="13" cy="13" r="3.4"/><circle cx="27" cy="13" r="3.4"/><circle cx="20" cy="20" r="3.4"/><circle cx="13" cy="27" r="3.4"/><circle cx="27" cy="27" r="3.4"/></g></svg>Surprise me!</button>
+</footer>
+
+<div id="launch"><div><div class="big" id="launchTitle"></div><div class="sm">Let's go!</div></div></div>
+<canvas id="fx"></canvas>
+
+<noscript><div class="fallback">This page needs JavaScript. Try the <a href="lobby-classic/">classic lab</a>.</div></noscript>
 
 <script src="games.js"></script>
+<script src="art.js"></script>
 <script>
-/* ===================== MENU (works even without 3D) ===================== */
 (() => {
 "use strict";
 const GAMES = (window.PLAYGROUND_GAMES || []).filter(g => !g.hidden);
-const N = GAMES.length, $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s);
+const track = $("#track"), dock = $("#dock");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+/* small line icons for the dock (same drawings as the classic lab) */
 const ICONS = {
   orbit:'<circle cx="24" cy="24" r="6"/><ellipse cx="24" cy="24" rx="19" ry="9" transform="rotate(-20 24 24)"/><circle cx="40" cy="17" r="3.5"/>',
   dodo:'<path d="M24 6c-8 0-13 11-13 20a13 13 0 0026 0c0-9-5-20-13-20z"/><path d="M8 40q16 8 32 0"/>',
   speeder:'<path d="M24 8l12 26-12-5-12 5z"/><path d="M24 29v6"/><path d="M8 40h6M34 40h6M18 44h12"/>',
   zunex:'<rect x="13" y="6" width="22" height="36" rx="5"/><path d="M13 12h22M13 36h22"/><circle cx="24" cy="24" r="6"/>',
-  bounce:'<circle cx="34" cy="14" r="6"/><path d="M6 42q8-26 14 0q5-16 10-4" stroke-dasharray="3 4"/><path d="M4 44h40"/>',
   bouncer:'<path d="M10 8h28M10 40h28"/><circle cx="24" cy="24" r="6"/><path d="M24 14v-2M24 36v-2"/>',
-  smashball:'<rect x="4" y="10" width="40" height="28" rx="3"/><path d="M24 10v28"/><circle cx="30" cy="24" r="5"/><path d="M4 18h5v12H4M44 18h-5v12h5"/>',
+  smashball:'<rect x="4" y="10" width="40" height="28" rx="3"/><path d="M24 10v28"/><circle cx="30" cy="24" r="5"/>',
   ascent:'<path d="M12 40q12 8 24 0"/><circle cx="24" cy="26" r="4"/><path d="M24 18v-4M18 10l6-6 6 6"/>',
-  summit:'<path d="M4 42L20 14l8 12 5-6 11 22z"/><circle cx="16" cy="32" r="4"/><path d="M20 10V6h4"/>',
+  summit:'<path d="M4 42L20 14l8 12 5-6 11 22z"/><circle cx="16" cy="32" r="4"/>',
   puck:'<ellipse cx="24" cy="22" rx="15" ry="6"/><path d="M9 22v6q15 11 30 0v-6"/>',
-  blade:'<path d="M14 38l24-28" stroke-width="3.4"/><path d="M9 33l9 9M7 40l3 3"/>',
-  letters:'<circle cx="24" cy="24" r="17"/><path d="M17 32l7-17 7 17M19.5 26h9"/><path d="M33 13q3 2 3 5"/>',
+  blade:'<path d="M14 38l24-28"/><path d="M9 33l9 9M7 40l3 3"/>',
+  letters:'<circle cx="24" cy="24" r="17"/><path d="M17 32l7-17 7 17M19.5 26h9"/>',
   unicorn:'<path d="M24 4l10 14-10 26-10-26z"/><path d="M14 18h20M24 4v40"/>',
-  book:'<path d="M24 12q-8-5-18-3v28q10-2 18 3q8-5 18-3V9q-10-2-18 3z"/><path d="M24 12v28"/><path d="M36 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
+  book:'<path d="M24 12q-8-5-18-3v28q10-2 18 3q8-5 18-3V9q-10-2-18 3z"/><path d="M24 12v28"/>',
   speech:'<rect x="17" y="5" width="14" height="22" rx="7"/><path d="M11 22a13 13 0 0026 0M24 35v7M17 42h14"/>',
-  traffic:'<rect x="17" y="4" width="14" height="30" rx="5"/><circle cx="24" cy="11" r="3"/><circle cx="24" cy="19" r="3"/><circle cx="24" cy="27" r="3"/><path d="M24 34v10M14 44h20"/>',
+  traffic:'<rect x="17" y="4" width="14" height="30" rx="5"/><circle cx="24" cy="11" r="3"/><circle cx="24" cy="19" r="3"/><circle cx="24" cy="27" r="3"/><path d="M24 34v10"/>',
+  trophy:'<path d="M14 6h20v10a10 10 0 01-20 0z"/><path d="M14 9H7q0 9 8 10M34 9h7q0 9-8 10M24 26v8M16 42h16l-2-8H18z"/>',
+  castle:'<path d="M8 42V18h6v5h6v-5h8v5h6v-5h6v24z"/><path d="M20 42v-9a4 4 0 018 0v9"/><path d="M24 18V4l8 3-8 3"/>',
   spark:'<path d="M24 6l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/>'
 };
-// every game link carries ?from=playground so the game can show a back button (see back.js)
+const DOCK_ICON = { "reader-champ": "trophy", towerz: "castle" };
+
+/* ---------- sound + haptics ---------- */
+let AC = null, muted = store.get("pg-mute") === "1";
+const ac = () => { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state === "suspended") AC.resume(); return AC; };
+function tone(f, d = .09, type = "sine", vol = .12, slide = 1, delay = 0) {
+  if (muted) return; const a = ac(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .03);
+}
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+const tick = i => tone(SCALE[i % SCALE.length], .1, "triangle", .1);
+const pop = () => { tone(420, .12, "sine", .16, 2.2); };
+const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, "triangle", .13, 1, i * .07));
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const SPK = on => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/>${on ? '<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+const muteBtn = $("#mute");
+const paintMute = () => { muteBtn.innerHTML = SPK(!muted); muteBtn.setAttribute("aria-pressed", muted ? "true" : "false"); };
+paintMute();
+muteBtn.onclick = () => { muted = !muted; store.set("pg-mute", muted ? "1" : "0"); paintMute(); if (!muted) pop(); };
+
+/* ---------- logo: tap the letters ---------- */
+const LOGO_COLORS = ["#ffd23f", "#ff5fa2", "#5ef2ff", "#7ddc6a", "#ff9a3c", "#c58bff"];
+$("#logo").innerHTML = [..."PLAYGROUND"].map((ch, i) => `<span style="--i:${i};--lc:${LOGO_COLORS[i % LOGO_COLORS.length]}">${ch}</span>`).join("");
+$("#logo").addEventListener("pointerdown", e => {
+  const s = e.target.closest("span"); if (!s) return;
+  s.classList.remove("jump"); void s.offsetWidth; s.classList.add("jump");
+  tone(SCALE[[...s.parentNode.children].indexOf(s) % 8] / 2, .18, "square", .06, 2); buzz(6);
+});
+$("#logo").addEventListener("animationend", e => e.target.classList.remove("jump"));
+
+/* ---------- background confetti shapes (parallax with the shelf) ---------- */
+const SHAPES = [
+  c => `<circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="5"/>`,
+  c => `<path d="M12 2l10 18H2z" fill="${c}"/>`,
+  c => `<path d="M2 14q5-10 10 0t10 0" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+  c => `<path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="${c}"/>`,
+  c => `<path d="M12 3v18M3 12h18" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`,
+  c => `<rect x="4" y="4" width="16" height="16" rx="4" fill="${c}"/>`
+];
+const shapeEls = [];
+{
+  const box = $("#shapes"); let r = 42;
+  const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  const n = innerWidth < 600 ? 12 : 20;
+  for (let i = 0; i < n; i++) {
+    const s = 14 + rnd() * 26, depth = .15 + rnd() * .6;
+    const el = document.createElement("div");
+    el.style.cssText = `position:absolute;left:${(rnd() * 100).toFixed(1)}%;top:${(rnd() * 100).toFixed(1)}%;width:${s}px;height:${s}px;opacity:${(.25 + depth * .7).toFixed(2)}`;
+    el.innerHTML = `<svg viewBox="0 0 24 24" width="${s}" height="${s}" style="position:static"><g class="sh" style="animation-delay:${(-rnd() * 7).toFixed(2)}s;animation-duration:${(5 + rnd() * 5).toFixed(1)}s">${SHAPES[i % SHAPES.length](LOGO_COLORS[(i * 7) % LOGO_COLORS.length])}</g></svg>`;
+    box.appendChild(el); shapeEls.push({ el, depth });
+  }
+}
+
+/* ---------- build the tiles ---------- */
 const withFrom = u => { try { const x = new URL(u, location.href); x.searchParams.set("from", "playground"); return x.href; } catch (e) { return u; } };
-const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id] || ICONS.spark}</svg>`;
+const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+track.innerHTML = '<div class="spacer"></div>' + GAMES.map((g, i) => `
+  <a class="card" href="${esc(withFrom(g.url))}" data-i="${i}" style="--c:${g.color}" aria-label="${esc(g.title)}: ${esc(g.tagline)}" draggable="false">
+    ${g.isNew ? '<span class="new">NEW!</span>' : ""}
+    <div class="art">${window.PG_ART ? window.PG_ART(g) : ""}</div>
+    <div class="info"><div class="txt"><h2>${esc(g.title)}</h2><p>${esc(g.tagline)}</p></div>
+      <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3.5v17a1 1 0 001.5.9l14-8.5a1 1 0 000-1.8l-14-8.5A1 1 0 005 3.5z"/></svg></span></div>
+  </a>`).join("") + '<div class="spacer"></div>';
+dock.innerHTML = GAMES.map((g, i) => `<button class="dot" data-i="${i}" style="--c:${g.color}" role="tab" aria-label="${esc(g.title)}"><svg viewBox="0 0 48 48">${ICONS[DOCK_ICON[g.id] || g.icon] || ICONS.spark}</svg></button>`).join("");
+const cards = [...track.querySelectorAll(".card")], dots = [...dock.children];
+const svgs = cards.map(c => c.querySelector("svg"));
 
-/* sound: tiny synth, no files */
-let AC = null, muted = localStorage.getItem("pg-muted") === "1";
-function tone(f, d = .05, type = "square", v = .03, slide = 0, delay = 0) {
-  if (muted) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + delay;
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05);
-  } catch (e) {}
+/* ---------- position + the "hand of cards" look ---------- */
+let active = -1, cw = 1, step = 1, startLeft = 0, rolling = false;
+const measure = () => { cw = cards[0] ? cards[0].offsetWidth : 1; step = cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : cw; };
+const leftFor = i => cards[i].offsetLeft - (track.clientWidth - cards[i].offsetWidth) / 2;
+function goTo(i, smooth = true) {
+  i = Math.max(0, Math.min(GAMES.length - 1, i));
+  track.scrollTo({ left: leftFor(i), behavior: smooth && !reduce ? "smooth" : "auto" });
 }
-const sfx = {
-  tick: () => tone(1400, .03, "square", .015),
-  whir: () => { tone(70, .9, "sawtooth", .03, 140); tone(220, .5, "sine", .02, 520, .3); },
-  clunk: () => { tone(85, .2, "triangle", .14, 45); tone(1800, .04, "square", .01); },
-  ding: () => { tone(988, .25, "sine", .04); tone(1480, .35, "sine", .03, 0, .08); },
-  snap: () => { tone(160, .18, "sawtooth", .06, 70); tone(900, .05, "square", .02, 300, .02); },
-  clang: () => { tone(1900 + Math.random() * 500, .09, "square", .02, 900); tone(240, .12, "triangle", .05, 120); },
-  chirp: () => { tone(700, .09, "sine", .05, 1300); tone(1300, .12, "sine", .04, 900, .1); },
-  boop: () => { const f = 380 + Math.random() * 260; tone(f, .16, "sine", .06, f * 2.2); tone(f * 3, .05, "triangle", .015, 0, .02); },
-  notch: () => { tone(320, .035, "square", .035, 140); tone(2600, .018, "square", .012); },
-  grab: () => { tone(180, .06, "triangle", .05, 260); },
-  latch: () => { tone(120, .1, "triangle", .08, 70); tone(1900, .02, "square", .01, 0, .02); },
-  play: () => { tone(440, .12, "square", .03, 880); tone(880, .25, "square", .03, 1760, .1); }
-};
-const PG_sfx = k => sfx[k] && sfx[k]();
-/* haptics: vibrate() on Android; on iPhone (iOS 18+) toggling a hidden "switch" checkbox gives a light tap */
-let hapLabel = null;
-function buzz(ms = 8) {
-  try {
-    if (navigator.vibrate) { navigator.vibrate(ms); return; }
-    if (!hapLabel) {
-      hapLabel = document.createElement("label"); hapLabel.setAttribute("aria-hidden", "true");
-      hapLabel.style.cssText = "position:fixed;left:-200px;top:0;opacity:0;pointer-events:none";
-      const inp = document.createElement("input"); inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.tabIndex = -1;
-      hapLabel.appendChild(inp); document.body.appendChild(hapLabel);
+function layout() {
+  const mid = track.scrollLeft + track.clientWidth / 2;
+  let best = 0, bestD = 1e9;
+  cards.forEach((c, i) => {
+    const d = (c.offsetLeft + c.offsetWidth / 2 - mid) / step;
+    const a = Math.abs(d);
+    if (a < bestD) { bestD = a; best = i; }
+    if (a > 3.2) return;
+    const k = Math.min(a, 2.2);
+    const sc = 1 - k * .11, rot = Math.max(-2.2, Math.min(2.2, d)) * 5.5, ty = k * k * 10 + k * 8;
+    c.style.transform = reduce ? `scale(${sc})` : `translateY(${ty.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+    c.style.zIndex = 10 - Math.round(a);
+    c.style.opacity = (1 - Math.max(0, a - 1.3) * .35).toFixed(2);
+    const near = a < 1.15;
+    if (near !== c.classList.contains("near")) {
+      c.classList.toggle("near", near);
+      try { near ? svgs[i].unpauseAnimations() : svgs[i].pauseAnimations(); } catch (e) {}
     }
-    hapLabel.click();
-  } catch (e) {}
-}
-function drawMute() {
-  $("#muteIco").innerHTML = muted ? '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>' : '<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>';
-  $("#muteBtn").classList.toggle("off", muted);
-}
-
-/* rack of cards */
-const rack = $("#rack");
-let sel = 0, visible = [];
-const shelfTag = g => g.shelf === "lab" ? '<i class="new">New</i>' : `<i>${g.shelf === "kids" ? "Kids" : ""}</i>`;
-function renderRack() {
-  visible = GAMES.map((g, i) => i).filter(i => {
-    const g = GAMES[i];
-    return true;
   });
-  rack.innerHTML = visible.map(i => { const g = GAMES[i];
-    return `<button class="card${i === sel ? " sel" : ""}" role="option" data-i="${i}" style="--gc:${g.color}" aria-label="${g.title}: ${g.tagline}">
-      <div class="ico">${icon(g.icon)}</div>${shelfTag(g)}<b>${g.title}</b><span>${g.tagline}</span></button>`; }).join("")
-    || `<div id="empty">Nothing by that name</div>`;
+  shapeEls.forEach(s => s.el.style.transform = `translateX(${(-track.scrollLeft * s.depth * .25 % (innerWidth * 1.2)).toFixed(1)}px)`);
+  setActive(best);
 }
-rack.addEventListener("click", e => {
-  const c = e.target.closest(".card"); if (!c) return;
-  const i = +c.dataset.i;
-  if (i === sel) play(); else select(i);
-});
-let first = true, first0 = true;
-function select(i, force) {
-  i = ((i % N) + N) % N;
-  const g = GAMES[i], changed = i !== sel || first || force;
-  first0 = first; sel = i; first = false;
+function setActive(i) {
+  if (i === active) return;
+  const first = active < 0;
+  if (active >= 0) { cards[active].classList.remove("on"); dots[active].classList.remove("on"); }
+  active = i;
+  cards[i].classList.add("on"); dots[i].classList.add("on");
+  const g = GAMES[i];
   document.documentElement.style.setProperty("--c", g.color);
-  $("#nowTitle").textContent = g.title;
-  $("#nowTag").textContent = g.tagline + " · " + g.controls;
-  $("#nowKicker").textContent = g.shelf === "lab" ? "Fresh from the lab" : g.shelf === "kids" ? "For the kids" : "Arcade";
-  $("#nowExtras").innerHTML = (g.extras || []).map(x => `<a href="${withFrom(x.url)}">${x.title}</a>`).join("");
-  $("#play").href = withFrom(g.url);
-  rack.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", +c.dataset.i === i));
-  const c = rack.querySelector(`.card[data-i="${i}"]`); c && c.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  history.replaceState(null, "", "#" + g.id);
-  if (changed) { sfx.tick(); if (!first0) buzz(6); window.dispatchEvent(new CustomEvent("pg:select", { detail: { i, g } })); }
+  const d = dots[i]; dock.scrollTo({ left: d.offsetLeft - dock.clientWidth / 2 + d.offsetWidth / 2, behavior: first ? "auto" : "smooth" });
+  $("#prev").disabled = i === 0; $("#next").disabled = i === GAMES.length - 1;
+  if (!first && !rolling) { tick(i); buzz(5); }
+  if (!first) history.replaceState(null, "", "#" + g.id);
 }
-function play(url) {
-  const g = GAMES[sel]; url = withFrom(url || g.url);
-  try { localStorage.setItem("pg-last", g.id); } catch (e) {}
-  sfx.play(); buzz(25); $("#play").classList.add("down"); setTimeout(() => $("#flash").classList.add("on"), window.PG_3D ? 520 : 0);
-  window.dispatchEvent(new CustomEvent("pg:play"));
-  setTimeout(() => location.href = url, window.PG_3D ? 850 : 300);
-}
-$("#play").addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); play(); });
-addEventListener("pageshow", () => { $("#flash").classList.remove("on"); $("#play").classList.remove("down"); });
-function surprise() { let i = sel; if (N > 1) while (i === sel) i = Math.floor(Math.random() * N); select(i); }
-$("#diceBtn").onclick = surprise;
-$("#muteBtn").onclick = () => { muted = !muted; localStorage.setItem("pg-muted", muted ? "1" : "0"); drawMute(); sfx.tick(); };
+let raf = 0;
+track.addEventListener("scroll", () => {
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; layout(); });
+  if (!hintGone && Math.abs(track.scrollLeft - startLeft) > 30) hideHint();
+}, { passive: true });
+addEventListener("resize", () => { const a = active; measure(); goTo(a, false); layout(); });
 
-function cols() { const s = getComputedStyle(rack).gridTemplateColumns; return s ? s.split(" ").length : 2; }
-function moveBy(d) {
-  if (!visible.length) return;
-  let k = visible.indexOf(sel); k = k < 0 ? 0 : Math.max(0, Math.min(visible.length - 1, k + d));
-  select(visible[k]);
+/* ---------- play ---------- */
+let launching = false;
+function play(i) {
+  if (launching) return; launching = true;
+  const g = GAMES[i], c = cards[i], r = c.querySelector(".go").getBoundingClientRect();
+  store.set("pg-last", g.id);
+  const L = $("#launch");
+  L.style.setProperty("--c", g.color);
+  L.style.setProperty("--x", r.left + r.width / 2 + "px"); L.style.setProperty("--y", r.top + r.height / 2 + "px");
+  $("#launchTitle").textContent = g.title;
+  confetti(r.left + r.width / 2, r.top + r.height / 2, 70);
+  fanfare(); buzz([10, 40, 20]);
+  requestAnimationFrame(() => L.classList.add("open"));
+  setTimeout(() => { location.href = withFrom(g.url); }, reduce ? 200 : 800);
 }
+addEventListener("pageshow", () => { launching = false; $("#launch").classList.remove("open"); });
+
+/* tap: middle tile plays, side tiles slide to the middle */
+let dragMoved = false;
+track.addEventListener("click", e => {
+  const c = e.target.closest(".card"); if (!c) return;
+  e.preventDefault();
+  if (dragMoved) return;
+  const i = +c.dataset.i;
+  if (i === active) play(i); else { goTo(i); pop(); }
+});
+dock.addEventListener("click", e => { const d = e.target.closest(".dot"); if (d) { goTo(+d.dataset.i); hideHint(); } });
+$("#prev").onclick = () => goTo(active - 1);
+$("#next").onclick = () => goTo(active + 1);
 addEventListener("keydown", e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "ArrowRight") { e.preventDefault(); moveBy(1); }
-  else if (e.key === "ArrowLeft") { e.preventDefault(); moveBy(-1); }
-  else if (e.key === "ArrowDown") { e.preventDefault(); moveBy(cols()); }
-  else if (e.key === "ArrowUp") { e.preventDefault(); moveBy(-cols()); }
-  else if (e.key === "Enter" && !e.target.closest("a,button")) { e.preventDefault(); play(); }
-  else if (e.key === "r" || e.key === "R") surprise();
-  else if (e.key === "m" || e.key === "M") $("#muteBtn").click();
+  if (e.key === "ArrowRight") { goTo(active + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { goTo(active - 1); e.preventDefault(); }
+  else if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button")) { play(active); e.preventDefault(); }
 });
 
-/* SCROLL lever: drag the T-handle (or tap the slot) to move through the rack.
-   One notch per row of games: each notch clacks (sound + phone haptic) and lights up. */
-const lever = $("#lever"), handle = lever.querySelector(".handle"), fillEl = lever.querySelector(".fill"), notchBox = lever.querySelector(".notches");
-const TOP = 18, BOT = 30, HH = 26;
-let held = false, grabOff = 0, lastRow = -1, lastY = 0, tilt = 0, notchN = 0;
-const maxScroll = () => Math.max(0, rack.scrollHeight - rack.clientHeight);
-const travel = () => Math.max(1, lever.clientHeight - TOP - BOT - HH);
-function rowH() { const c = rack.querySelector(".card"); if (!c) return 140; const g = parseFloat(getComputedStyle(rack).rowGap) || 12; return c.offsetHeight + g; }
-function buildNotches() {
-  const m = maxScroll(), n = m > 4 ? Math.ceil(m / rowH()) : 0;
-  lever.classList.toggle("locked", !n);
-  if (n === notchN) return; notchN = n;
-  notchBox.innerHTML = Array.from({ length: n + 1 }, (_, k) => `<i style="top:${(HH / 2 + travel() * k / n).toFixed(1)}px"></i>`).join("");
+/* mouse: drag to fling, wheel to step */
+{
+  let down = false, x0 = 0, s0 = 0, lastX = 0, lastT = 0, v = 0;
+  track.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button !== 0) { dragMoved = false; return; }
+    down = true; dragMoved = false; x0 = lastX = e.clientX; s0 = track.scrollLeft; lastT = performance.now(); v = 0;
+  });
+  addEventListener("pointermove", e => {
+    if (!down) return;
+    const dx = e.clientX - x0;
+    if (!dragMoved && Math.abs(dx) > 6) { dragMoved = true; track.classList.add("drag"); }
+    if (dragMoved) {
+      track.scrollLeft = s0 - dx;
+      const t = performance.now(); v = (e.clientX - lastX) / Math.max(1, t - lastT); lastX = e.clientX; lastT = t;
+    }
+  });
+  addEventListener("pointerup", () => {
+    if (!down) return; down = false;
+    if (dragMoved) {
+      const base = (track.scrollLeft + track.clientWidth / 2 - cards[0].offsetLeft - cw / 2) / step;
+      let target = Math.round(base - v * 2.2);
+      track.classList.remove("drag");
+      goTo(target); hideHint();
+      setTimeout(() => dragMoved = false, 50);
+    }
+  });
+  let wheelAcc = 0, wheelLock = 0;
+  track.addEventListener("wheel", e => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // trackpads swipe sideways natively
+    e.preventDefault();
+    const now = performance.now(); if (now < wheelLock) return;
+    wheelAcc += e.deltaY;
+    if (Math.abs(wheelAcc) > 40) { goTo(active + Math.sign(wheelAcc)); wheelAcc = 0; wheelLock = now + 320; }
+  }, { passive: false });
 }
-function drawLever() {
-  const m = maxScroll(), f = m ? Math.min(1, rack.scrollTop / m) : 0, y = TOP + f * travel();
-  handle.style.setProperty("--y", y + "px");
-  fillEl.style.height = Math.max(0, y - TOP + HH / 2 - 2) + "px";
-  lever.setAttribute("aria-valuenow", Math.round(f * 100));
-  const row = notchN ? Math.round(f * notchN) : 0;
-  notchBox.querySelectorAll("i").forEach((el, k) => el.classList.toggle("hit", k <= row && notchN > 0));
-  if (row !== lastRow) { if (held && lastRow >= 0) notch(row === 0 || row === notchN); lastRow = row; }
-}
-function notch(end) {
-  PG_sfx(end ? "clunk" : "notch"); buzz(end ? 18 : 8);
-  lever.classList.remove("bump"); void lever.offsetWidth; lever.classList.add("bump");
-}
-function leverTo(clientY) {
-  const r = lever.getBoundingClientRect(), y = clientY - r.top - grabOff - TOP;
-  rack.scrollTop = Math.max(0, Math.min(1, y / travel())) * maxScroll();
-}
-lever.addEventListener("pointerdown", e => {
-  if (lever.classList.contains("locked")) return;
-  e.preventDefault(); lever.setPointerCapture(e.pointerId);
-  const hr = handle.getBoundingClientRect();
-  grabOff = e.clientY >= hr.top && e.clientY <= hr.bottom ? e.clientY - hr.top : HH / 2;
-  held = true; lastY = e.clientY; lever.classList.add("held"); rack.style.scrollBehavior = "auto";
-  PG_sfx("grab"); buzz(6); leverTo(e.clientY);
-});
-lever.addEventListener("pointermove", e => {
-  if (!held) return;
-  tilt = Math.max(-28, Math.min(28, (e.clientY - lastY) * -2.2)); lastY = e.clientY;
-  handle.style.setProperty("--tilt", tilt + "deg"); leverTo(e.clientY);
-});
-function release() {
-  if (!held) return; held = false; lever.classList.remove("held"); handle.style.setProperty("--tilt", "0deg");
-  // settle into the nearest notch
-  const m = maxScroll(); if (notchN && m) rack.scrollTo({ top: Math.round(rack.scrollTop / m * notchN) / notchN * m, behavior: "smooth" });
-  PG_sfx("latch");
-}
-lever.addEventListener("pointerup", release); lever.addEventListener("pointercancel", release); lever.addEventListener("lostpointercapture", release);
-lever.addEventListener("keydown", e => {
-  const d = e.key === "ArrowDown" || e.key === "PageDown" ? 1 : e.key === "ArrowUp" || e.key === "PageUp" ? -1 : 0;
-  if (!d) return; e.preventDefault(); e.stopPropagation(); rack.scrollBy({ top: d * rowH(), behavior: "smooth" }); notch(false);
-});
-rack.addEventListener("scroll", drawLever, { passive: true });
-const relayout = () => { notchN = -1; buildNotches(); drawLever(); };
-addEventListener("resize", relayout);
-new MutationObserver(relayout).observe(rack, { childList: true });
-setTimeout(relayout, 300);
 
-window.PG = { GAMES, sfx, select, play: () => play(), ICONS, buzz, get sel() { return sel; } };
-drawMute();
-let lastId = ""; try { lastId = localStorage.getItem("pg-last") || ""; } catch (e) {}
-let fromHash = GAMES.findIndex(g => "#" + g.id === location.hash);
-if (fromHash < 0) fromHash = GAMES.findIndex(g => g.id === lastId);
-sel = fromHash >= 0 ? fromHash : 0;
-renderRack();
-// pick the first game once the 3D lab is up (or right away if it can't load)
-let booted = false;
-const boot = () => { if (booted) return; booted = true; select(sel); };
-addEventListener("pg:ready", () => setTimeout(boot, 350)); setTimeout(boot, 4000);
+/* ---------- surprise me: spin the shelf and land on a random game ---------- */
+$("#surprise").onclick = () => {
+  if (rolling || GAMES.length < 2) return;
+  rolling = true; hideHint();
+  const btn = $("#surprise"); btn.classList.remove("roll"); void btn.offsetWidth; btn.classList.add("roll");
+  let target; do { target = Math.floor(Math.random() * GAMES.length); } while (target === active);
+  const hops = 10 + Math.floor(Math.random() * 6);
+  // walk through the shelf with a slowing beat, like a prize wheel
+  const path = []; let cur = active, dir = target > cur ? 1 : -1;
+  for (let k = 0; k < hops - 1; k++) { let n = cur + (Math.random() < .5 ? 1 : -1); if (n < 0 || n >= GAMES.length) n = cur - (n - cur); path.push(cur = n); }
+  path.push(target);
+  let k = 0;
+  const next = () => {
+    const i = path[k];
+    track.scrollTo({ left: leftFor(i), behavior: "auto" });
+    tone(SCALE[k % 8], .07, "square", .05); buzz(4);
+    k++;
+    if (k < path.length) setTimeout(next, 60 + k * k * 2.2);
+    else setTimeout(() => {
+      rolling = false; fanfare(); buzz([8, 30, 8]);
+      const r = cards[target].getBoundingClientRect();
+      confetti(r.left + r.width / 2, r.top + r.height * .35, 60);
+      cards[target].animate([{ transform: cards[target].style.transform + " scale(1)" }, { transform: cards[target].style.transform + " scale(1.08) rotate(-3deg)" }, { transform: cards[target].style.transform + " scale(1.04) rotate(3deg)" }, { transform: cards[target].style.transform }], { duration: 600, easing: "ease-out" });
+    }, 120);
+  };
+  next();
+};
+
+/* ---------- confetti ---------- */
+const fx = $("#fx"), ctx = fx.getContext("2d");
+let parts = [], fxRun = false;
+function confetti(x, y, n) {
+  if (reduce) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = [...LOGO_COLORS, "#fff"];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 9;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6, r: Math.random() * 6, vr: (Math.random() - .5) * .4, w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, c: cols[i % cols.length], life: 1 });
+  }
+  if (!fxRun) { fxRun = true; requestAnimationFrame(fxLoop); }
+}
+function fxLoop() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+  for (const p of parts) {
+    p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= .009;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.min(1, p.life * 2);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)) + 1); ctx.restore();
+  }
+  if (parts.length) requestAnimationFrame(fxLoop); else { fxRun = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+
+/* ---------- first-visit hint ---------- */
+let hintGone = !!store.get("pg-swiped");
+const hint = $("#hint");
+if (hintGone) hint.remove();
+function hideHint() { if (hintGone) return; hintGone = true; store.set("pg-swiped", "1"); hint.classList.add("gone"); setTimeout(() => hint.remove(), 500); }
+if (matchMedia("(hover:hover) and (pointer:fine)").matches) $("#sub").textContent = "Pick a game! Use the arrows or drag.";
+
+/* ---------- start: link (#id), else the last game played, else the first ---------- */
+measure();
+let start = GAMES.findIndex(g => "#" + g.id === location.hash);
+if (start < 0) start = GAMES.findIndex(g => g.id === store.get("pg-last"));
+if (start < 0) start = 0;
+goTo(start, false);
+layout();
+startLeft = track.scrollLeft;
+document.fonts && document.fonts.ready.then(() => { measure(); goTo(active, false); layout(); });
 })();
-</script>
-
-<script type="module">
-/* ===================== THE FORGE (three.js, see lab.js) ===================== */
-const stage = document.getElementById("stage");
-try { const { run } = await import("./lab.js?v=10"); await run(stage, window.PG); }
-catch (err) { console.warn("3D lab offline:", err); document.documentElement.classList.remove("pg3d"); stage.classList.add("nogl"); dispatchEvent(new Event("pg:ready")); }
 </script>
 </body>
 </html>
