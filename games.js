@@ -17,7 +17,7 @@
      shelf     "arcade", "kids" or "lab" (lab = fresh experiments)
      icon      hologram drawing: orbit, dodo, speeder, zunex, bouncer,
                smashball, ascent, summit, puck, blade, letters,
-               unicorn, book, speech, traffic, spark
+               unicorn, book, speech, traffic, maze, spark
      color     accent color (hex)
      home      where the code lives (shown small on the crate)
      extras    optional list of {title, url} shown as small buttons
@@ -33,6 +33,15 @@
    first and Speeder/ORBit last (Adrian's call). The old 3D lab lives at lobby-classic/.
    ===================================================================== */
 window.PLAYGROUND_GAMES = [
+  {
+    id: "puzzle-park",
+    title: "Puzzle Park",
+    tagline: "Mazes, puzzles and brain games with Pip",
+    desc: "Theo's puzzle park: mazes, jigsaws, slide puzzles, patterns, dot to dot, spot the difference, memory and shadow match. Pip the little dino talks you through every level. Works offline.",
+    controls: "Tap and drag",
+    url: "games/puzzle-park/",
+    shelf: "kids", icon: "maze", color: "#33b5ff", home: "lives here in playground", isNew: true
+  },
   {
     id: "reader-champ",
     title: "Reader Champ",

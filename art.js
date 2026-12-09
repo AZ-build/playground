@@ -52,6 +52,18 @@
       <text class="a-rise" style="animation-delay:-5s" x="146" y="150" font-family="Lilita One" font-size="16" fill="#fff8">c</text>
       ${twinkle(46, 30, 7, "#fff", 0)}${twinkle(158, 40, 6, "#fff", -1.2)}${twinkle(140, 18, 4, "#fff", -0.6)}`,
 
+    "puzzle-park": () => `${sky("pp-bg", "#b5ecff", "#45b8ff")}
+      ${cloud(30, 20, .7, -4, 18)}${cloud(176, 14, .6, -10, 22)}
+      <path d="M0 118Q50 100 100 114T200 108V140H0z" fill="#7fd66a"/>
+      <rect x="46" y="22" width="108" height="96" rx="12" fill="#fffbe8" stroke="${INK}" stroke-width="3.5"/>
+      <path d="M73 22v70M100 46v72M127 22v48M113 94h41M46 58h14" stroke="#3fae5c" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path d="M59 106H86V34H113V82H140V34" stroke="#ff9f3d" stroke-width="4" stroke-dasharray="4 6" stroke-linecap="round" fill="none" opacity=".75"/>
+      ${star(140, 34, 9, "#ffd23f", "a-tw")}
+      <g><g transform="translate(0 -2)"><path d="M-6-6l2-6 3 4 2-5 3 5" fill="#ff9f3d" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle r="8" fill="#66d17a" stroke="${INK}" stroke-width="2.5"/><circle cx="-3" cy="-1" r="2.2" fill="#fff"/><circle cx="3" cy="-1" r="2.2" fill="#fff"/><circle cx="-2.6" cy="-.6" r="1.2" fill="${INK}"/><circle cx="3.4" cy="-.6" r="1.2" fill="${INK}"/></g><animateMotion dur="6s" repeatCount="indefinite" path="M59 106H86V34H113V82H140V34"/></g>
+      <g class="a-float"><path d="M8 46h9a5 5 0 1 1 10 0h9v9a5 5 0 1 0 0 10v9h-9a5 5 0 1 0-10 0H8v-9a5 5 0 1 1 0-10z" fill="#ff6b8b" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>
+      <g class="a-bob" style="animation-delay:-1s"><circle cx="178" cy="52" r="9" fill="#ffd23f" stroke="${INK}" stroke-width="2.5"/><rect x="169" y="68" width="18" height="18" rx="4" fill="#a77bff" stroke="${INK}" stroke-width="2.5"/><path d="M178 92l10 17h-20z" fill="#2fd16b" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/></g>
+      ${twinkle(30, 104, 5, "#fff", -.8)}${twinkle(170, 126, 4, "#fff", -1.6)}`,
+
     "letter-pop": () => {
       const b = (x, l, d, c, r = 15) => `<g class="a-rise" style="animation-delay:${d}s;animation-duration:7s"><g transform="translate(${x} 160)"><circle r="${r}" fill="${c}" fill-opacity=".55" stroke="#fff" stroke-width="2.5"/><ellipse cx="${-r * .4}" cy="${-r * .45}" rx="${r * .25}" ry="${r * .15}" fill="#fff" opacity=".8" transform="rotate(-35 ${-r * .4} ${-r * .45})"/><text y="${r * .38}" text-anchor="middle" font-family="Lilita One" font-size="${r * 1.15}" fill="#fff">${l}</text></g></g>`;
       return `${sky("lp-bg", "#7fdcff", "#2f86ff")}
