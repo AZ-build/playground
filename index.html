@@ -356,9 +356,11 @@ const shapeEls = [];
 
 /* ---------- build the tiles ---------- */
 const withFrom = u => { try { const x = new URL(u, location.href); x.searchParams.set("from", "playground"); return x.href; } catch (e) { return u; } };
+// games on this site open inside play.html (a slim Playground bar on top, the game below it, so nothing is covered)
+const playUrl = g => { try { const u = new URL(g.url, location.href); if (u.origin === location.origin && !g.online) return "play.html?g=" + encodeURIComponent(g.id); } catch (e) {} return withFrom(g.url); };
 const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 track.innerHTML = '<div class="spacer"></div>' + GAMES.map((g, i) => `
-  <a class="card" href="${esc(withFrom(g.url))}" data-i="${i}" style="--c:${g.color}" aria-label="${esc(g.title)}: ${esc(g.tagline)}" draggable="false">
+  <a class="card" href="${esc(playUrl(g))}" data-i="${i}" style="--c:${g.color}" aria-label="${esc(g.title)}: ${esc(g.tagline)}" draggable="false">
     ${g.isNew ? '<span class="new">NEW!</span>' : ""}
     <span class="cloud"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M7 18a5 5 0 01-.6-9.96A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/><path d="M4 4l16 16"/></svg>Needs internet</span>
     <div class="art">${window.PG_ART ? window.PG_ART(g) : ""}</div>
@@ -432,7 +434,7 @@ function play(i) {
   confetti(r.left + r.width / 2, r.top + r.height / 2, 70);
   fanfare(); buzz([10, 40, 20]);
   requestAnimationFrame(() => L.classList.add("open"));
-  setTimeout(() => { location.href = withFrom(g.url); }, reduce ? 200 : 800);
+  setTimeout(() => { location.href = playUrl(g); }, reduce ? 200 : 800);
 }
 addEventListener("pageshow", () => { launching = false; $("#launch").classList.remove("open"); });
 

@@ -13,6 +13,8 @@
     if (q.has("from")) { q.delete("from"); var rest = q.toString(); history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash); }
   } catch (e) {}
   if (location.href.indexOf(HUB) === 0 && !/\/games\//.test(location.pathname)) return; // not on the menu itself
+  // inside the Playground's game frame (play.html) the top bar already has the button
+  try { if (window.top !== window.self && window.top.location.href.indexOf(HUB + "play.html") === 0) return; } catch (e) {}
 
   function goBack(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
