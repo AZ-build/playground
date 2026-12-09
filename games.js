@@ -16,7 +16,7 @@
      url       where PLAY goes
      shelf     "arcade", "kids" or "lab" (lab = fresh experiments)
      icon      hologram drawing: orbit, dodo, speeder, zunex, bouncer,
-               smashball, ascent, summit, puck, blade, letters,
+               smashball, ascent, summit, puck, blade, letters, palette,
                unicorn, book, speech, traffic, maze, spark
      color     accent color (hex)
      home      where the code lives (shown small on the crate)
@@ -33,6 +33,15 @@
    first and Speeder/ORBit last (Adrian's call). The old 3D lab lives at lobby-classic/.
    ===================================================================== */
 window.PLAYGROUND_GAMES = [
+  {
+    id: "art-studio",
+    title: "Art Studio",
+    tagline: "Draw, color, design and learn",
+    desc: "A real art studio: pencils, crayons, markers, brushes, glitter, neon, stamps, fill bucket with patterns, mirror magic, stickers and words. 67 coloring pages (unicorns, Christmas, planes, animals and more), 12 hands-on art lessons, and a gallery that saves everything. Works offline.",
+    controls: "Pick a tool and draw. Two fingers to zoom",
+    url: "games/art-studio/",
+    shelf: "kids", icon: "palette", color: "#ff4f8b", home: "lives here in playground", isNew: true
+  },
   {
     id: "puzzle-park",
     title: "Puzzle Park",
