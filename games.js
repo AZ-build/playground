@@ -26,7 +26,7 @@
      sw        offline helper (service worker) of a game that lives in another repo on
                az-build.github.io, relative to url. The "Save for offline" button installs it.
                Games in games/<id>/ don't need it: the Playground's own sw.js saves them.
-     grownup   true to keep it off the kids' main page (still in the 3D Lab at lobby-classic/)
+     grownup   true to keep it off the kids' main page (too grown-up, or too heavy for the kids' old tablet) (still in the 3D Lab at lobby-classic/)
      online    true if the game can't work offline (different website, needs internet)
 
    The main page (index.html) shows the tiles in this order, so the learning games go
@@ -85,7 +85,7 @@ window.PLAYGROUND_GAMES = [
     desc: "A run-based survival comedy. Nudge a magnificently stupid dodo, keep Doda on the last egg, and stay out of the T-rex's sight until sunset.",
     controls: "Drag anywhere to nudge him",
     url: "https://az-build.github.io/Save-the-Dodo/",
-    shelf: "arcade", icon: "dodo", color: "#7ddc6a", home: "Save-the-Dodo repo", sw: "sw.js"
+    shelf: "arcade", icon: "dodo", color: "#7ddc6a", home: "Save-the-Dodo repo", sw: "sw.js", grownup: true
   },
   {
     id: "towerz",
@@ -94,7 +94,7 @@ window.PLAYGROUND_GAMES = [
     desc: "A cozy toy-diorama city defense. Build walls, archer and catapult towers, and moats that flood when they reach the sea. Survive 12 waves and your town grows; lose the castle and it's over.",
     controls: "Tap to build, drag to move the view",
     url: "games/towerz/",
-    shelf: "lab", icon: "spark", color: "#e0b04a", home: "lives here in playground", isNew: true
+    shelf: "lab", icon: "spark", color: "#e0b04a", home: "lives here in playground", isNew: true, grownup: true
   },
   {
     id: "terraffic",
@@ -103,7 +103,7 @@ window.PLAYGROUND_GAMES = [
     desc: "A little 3D island town that grows on its own. Paint streets, avenues, one-ways and tunnels, pick stop signs, lights or roundabouts, and beat rush hour. Save as many cities as you like.",
     controls: "Drag to paint roads, two fingers to move the view",
     url: "games/terraffic/",
-    shelf: "lab", icon: "traffic", color: "#3fd58a", home: "lives here in playground", isNew: true
+    shelf: "lab", icon: "traffic", color: "#3fd58a", home: "lives here in playground", isNew: true, grownup: true
   },
   {
     id: "puck-puck",
@@ -170,7 +170,7 @@ window.PLAYGROUND_GAMES = [
     desc: "Guide your blade down a starship corridor. Red aim lines show where each shot is going: block the ones that will hit and slash what's in your way.",
     controls: "Two thumbs on the hilt, or one-thumb pivot aim",
     url: "games/arcblade/",
-    shelf: "lab", icon: "blade", color: "#36e8ff", home: "lives here in playground"
+    shelf: "lab", icon: "blade", color: "#36e8ff", home: "lives here in playground", grownup: true
   },
   {
     id: "orbit",

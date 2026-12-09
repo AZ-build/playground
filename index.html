@@ -598,14 +598,19 @@ const offline = (() => {
     if (!navigator.onLine) { b.textContent = "Connect to the internet first"; return; }
     b.disabled = true; b.textContent = "Saving…";
     for (let i = 0; i < GAMES.length; i++) {
-      if (status[i] === "ok" || status[i] === "web") continue;
+      if (status[i] === "web") continue;
+      if (status[i] === "ok") { // already saved: quietly check for a newer version
+        const g = GAMES[i], u = where(g);
+        try { if (g.sw) { const reg = await navigator.serviceWorker.getRegistration(u.href); if (reg) await reg.update(); } else await fetch(u.href, { cache: "reload" }); } catch (e) {}
+        continue;
+      }
       status[i] = "busy"; paint();
       status[i] = (await save(GAMES[i])) ? "ok" : "no"; paint();
       if (status[i] === "ok") tone(SCALE[i % 8], .08, "triangle", .08);
     }
     b.disabled = false;
     const left = status.filter(x => x === "no").length;
-    b.textContent = left ? "Try again" : "All saved!";
+    b.textContent = left ? "Try again" : "All saved and up to date!";
     if (!left) { fanfare(); const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 60); }
   }
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
