@@ -4,25 +4,25 @@ Adrian's game playground: one landing page for every game, plus a home for new g
 
 **Live:** https://az-build.github.io/playground/
 
-## The landing page: Fabrication Lab
-Top half: a 3D lab. Pick a game and the FAB-01 fabricator shakes, steams and spits that game out onto the conveyor
-as its own object (a planet for ORBit, an egg for Save the Dodo, a hover-speeder, an alien in a jar, an energy blade...).
-Bottom half: every game on one scrollable menu, with filters, search and a big PLAY button.
+## The landing page: Game Shelf
+One big row of game tiles you swipe left and right (arrows, drag, mouse wheel or arrow keys on a computer).
+The tile in the middle comes alive with its own little animated scene; tap it to play. Tap the mini icons
+at the bottom to jump to a game, or hit **Surprise me!** to spin to a random one.
+Links like `playground/#speeder` open on that game; otherwise it opens on the last game you played.
 
-Fast paths: tap a card, tap it again to play. Arrow keys, `/` to search, `R` (or the dice) for a random pick.
-Links like `playground/#speeder` open with that game already selected.
+The old 3D Fabrication Lab still works at https://az-build.github.io/playground/lobby-classic/ (the "3D Lab" button).
 
 ## Files
 ```
-index.html          the page and game menu
-lab.js              the 3D forge scene and one game piece per game
-assets/             real 3D models exported from the games
+index.html          the game shelf (main page)
+art.js              the little animated scene on each tile
 games.js            the list of games: edit this to add, reorder or hide one
-games/<id>/         games that live here (Puck Puck, Arcblade, Terraffic, and future experiments)
+lobby-classic/      the old 3D Fabrication Lab lobby (lab.js, console.js, 3D models)
+games/<id>/         games that live here (Puck Puck, Arcblade, Terraffic, Towerz, and future experiments)
 ```
 
 ## Adding a game
 1. If it's new, put it in `games/<id>/index.html` (a single self-contained HTML file works best).
 2. Add an entry to `games.js` with `url: "games/<id>/"` (or the game's live address if it lives elsewhere).
-   Use `shelf: "lab"` for fresh experiments so it shows the NEW stamp.
+   Add `isNew: true` to show the NEW sticker, and add a scene for it in `art.js`.
 3. Push to `main`. GitHub Pages updates in about a minute.
