@@ -33,10 +33,11 @@ body{background:var(--night);color:#fff;font-family:var(--f);overflow:hidden;hei
 
 /* ---------- living background ---------- */
 #bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 80% at 50% 110%,#3a1a7a 0%,#1b0f3b 55%,#120a2a 100%)}
-.blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;filter:blur(80px);opacity:.5;background:var(--c);transition:background-color .9s ease;animation:drift 18s ease-in-out infinite alternate}
+.blob{position:absolute;width:75vmax;height:75vmax;border-radius:50%;opacity:.55;background:radial-gradient(closest-side,var(--c),transparent);transition:opacity .9s ease;animation:drift 18s ease-in-out infinite alternate}
+html.lite .blob,html.lite #shapes .sh{animation:none}
 .blob.b1{left:-30vmax;top:-35vmax}
 .blob.b2{right:-35vmax;bottom:-40vmax;animation-duration:23s;animation-delay:-6s;opacity:.38}
-.blob.b3{left:20vw;top:40vh;width:40vmax;height:40vmax;background:#ff3fb4;opacity:.18;animation-duration:27s}
+.blob.b3{left:20vw;top:40vh;width:40vmax;height:40vmax;background:radial-gradient(closest-side,#ff3fb4,transparent);opacity:.2;animation-duration:27s}
 @keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
 #shapes{position:absolute;inset:0}
 #shapes svg{position:absolute;overflow:visible;opacity:.85;will-change:transform}
@@ -187,6 +188,34 @@ footer{position:relative;padding:4px 0 calc(env(safe-area-inset-bottom,0px) + 14
 #launch.open .big{transform:none}#launch.open .sm{opacity:.8}
 #fx{position:fixed;inset:0;z-index:21;pointer-events:none;width:100%;height:100%}
 
+
+/* ---------- offline: save games for the plane ---------- */
+#sheet{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:rgba(10,4,30,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#sheet.open{display:flex}
+.panel{width:min(560px,100%);max-height:88dvh;overflow:auto;background:#fff;color:var(--ink);border-radius:30px 30px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom,0px) + 20px);animation:up .35s cubic-bezier(.3,1.3,.5,1)}
+@media (min-width:600px){#sheet{align-items:center}.panel{border-radius:30px}}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.panel h3{font:400 28px/1.05 var(--title);display:flex;align-items:center;gap:10px}
+.panel .lead{font-weight:800;font-size:15px;opacity:.75;margin:8px 0 14px;line-height:1.35}
+.saveall{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;height:56px;border-radius:18px;background:linear-gradient(180deg,#7ddc6a,#3fb44a);color:#fff;font:400 22px/1 var(--title);letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.2);box-shadow:0 5px 0 #2a7a32}
+.saveall:active{transform:translateY(3px);box-shadow:0 2px 0 #2a7a32}
+.saveall[disabled]{filter:grayscale(.6);opacity:.7}
+.count{font-weight:900;font-size:14px;text-align:center;margin:10px 0 4px;opacity:.7}
+.olist{list-style:none;display:grid;gap:6px;margin-top:8px}
+.olist li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:14px;background:#f4f0ff;font-weight:900;font-size:15px}
+.olist .ic{flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:var(--c);display:grid;place-items:center}
+.olist .ic svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.olist .nm{flex:1;min-width:0}
+.olist .st{font-size:13px;font-weight:900;padding:5px 10px;border-radius:999px;background:#e6e0f5;color:#6b5f8a;white-space:nowrap}
+.olist .st.ok{background:#d9f7d4;color:#227a2e}.olist .st.busy{background:#fff1c2;color:#8a6200}.olist .st.web{background:#ffe0e6;color:#a3123a}
+.panel .tip{margin-top:14px;font-weight:800;font-size:14px;line-height:1.4;background:#fff6d6;border-radius:16px;padding:12px 14px}
+.panel .close{all:unset;cursor:pointer;display:block;margin:14px auto 0;font:900 16px/1 var(--f);opacity:.6;padding:10px 18px}
+.cloud{position:absolute;left:14px;top:14px;z-index:2;display:none;align-items:center;gap:6px;font:900 13px/1 var(--f);color:#fff;background:rgba(20,8,50,.78);padding:7px 11px;border-radius:999px}
+.cloud svg{width:16px;height:16px}
+body.offline .card.needs-net .cloud{display:flex}
+body.offline .card.needs-net .art{filter:grayscale(.85) brightness(.8)}
+#offBtn.ready{background:rgba(125,220,106,.28);box-shadow:inset 0 0 0 2px #7ddc6a}
+
 @media (prefers-reduced-motion:reduce){.art *,#shapes .sh,.blob,#logo span{animation:none!important}}
 .fallback{padding:20px;display:grid;gap:10px}
 .fallback a{color:#fff;font-weight:900;font-size:20px}
@@ -201,6 +230,7 @@ footer{position:relative;padding:4px 0 calc(env(safe-area-inset-bottom,0px) + 14
     <div id="sub">Swipe to pick a game!</div>
   </div>
   <div class="tools">
+    <button class="pill" id="offBtn" aria-label="Save games for offline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 01-.6-9.96A6 6 0 0118 9a4.5 4.5 0 01-.5 9"/><path d="M12 11v8M8.5 15.5L12 19l3.5-3.5"/></svg><span class="lbl">Offline</span></button>
     <button class="pill icon" id="mute" aria-label="Sound on or off"></button>
     <a class="pill" href="lobby-classic/" title="The old 3D Fabrication Lab" aria-label="Classic 3D lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20V10l4 3V9l4 3V7l4 3v10"/><path d="M17 4h2v3"/></svg><span class="lbl">3D Lab</span></a>
   </div>
@@ -218,6 +248,16 @@ footer{position:relative;padding:4px 0 calc(env(safe-area-inset-bottom,0px) + 14
   <button id="surprise"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="32" height="32" rx="9" fill="#ff4fd8" stroke="#2a1650" stroke-width="3"/><g fill="#fff"><circle cx="13" cy="13" r="3.4"/><circle cx="27" cy="13" r="3.4"/><circle cx="20" cy="20" r="3.4"/><circle cx="13" cy="27" r="3.4"/><circle cx="27" cy="27" r="3.4"/></g></svg>Surprise me!</button>
 </footer>
 
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="panel">
+  <h3 id="sheetTitle"><svg viewBox="0 0 24 24" width="34" height="34" fill="#ff4fd8"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 00-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>Games for the plane</h3>
+  <p class="lead">Tap the green button while you have internet. The games save on this device and then play with no internet.</p>
+  <button class="saveall" id="saveAll">Save all games</button>
+  <div class="count" id="ocount"></div>
+  <ul class="olist" id="olist"></ul>
+  <div class="tip" id="otip"></div>
+  <button class="close" id="sheetClose">Close</button>
+</div></div>
+
 <div id="launch"><div><div class="big" id="launchTitle"></div><div class="sm">Let's go!</div></div></div>
 <canvas id="fx"></canvas>
 
@@ -228,10 +268,13 @@ footer{position:relative;padding:4px 0 calc(env(safe-area-inset-bottom,0px) + 14
 <script>
 (() => {
 "use strict";
-const GAMES = (window.PLAYGROUND_GAMES || []).filter(g => !g.hidden);
+const GAMES = (window.PLAYGROUND_GAMES || []).filter(g => !g.hidden && !g.grownup); // grown-up games only show in the 3D Lab
 const $ = s => document.querySelector(s);
 const track = $("#track"), dock = $("#dock");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// older / low-power tablets: fewer floating shapes, still background
+const lite = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+if (lite) document.documentElement.classList.add("lite");
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
 /* small line icons for the dock (same drawings as the classic lab) */
@@ -301,7 +344,7 @@ const shapeEls = [];
 {
   const box = $("#shapes"); let r = 42;
   const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
-  const n = innerWidth < 600 ? 12 : 20;
+  const n = lite ? 6 : innerWidth < 600 ? 12 : 20;
   for (let i = 0; i < n; i++) {
     const s = 14 + rnd() * 26, depth = .15 + rnd() * .6;
     const el = document.createElement("div");
@@ -317,6 +360,7 @@ const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 track.innerHTML = '<div class="spacer"></div>' + GAMES.map((g, i) => `
   <a class="card" href="${esc(withFrom(g.url))}" data-i="${i}" style="--c:${g.color}" aria-label="${esc(g.title)}: ${esc(g.tagline)}" draggable="false">
     ${g.isNew ? '<span class="new">NEW!</span>' : ""}
+    <span class="cloud"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M7 18a5 5 0 01-.6-9.96A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/><path d="M4 4l16 16"/></svg>Needs internet</span>
     <div class="art">${window.PG_ART ? window.PG_ART(g) : ""}</div>
     <div class="info"><div class="txt"><h2>${esc(g.title)}</h2><p>${esc(g.tagline)}</p></div>
       <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3.5v17a1 1 0 001.5.9l14-8.5a1 1 0 000-1.8l-14-8.5A1 1 0 005 3.5z"/></svg></span></div>
@@ -505,6 +549,83 @@ const hint = $("#hint");
 if (hintGone) hint.remove();
 function hideHint() { if (hintGone) return; hintGone = true; store.set("pg-swiped", "1"); hint.classList.add("gone"); setTimeout(() => hint.remove(), 500); }
 if (matchMedia("(hover:hover) and (pointer:fine)").matches) $("#sub").textContent = "Pick a game! Use the arrows or drag.";
+
+
+/* ---------- offline: the Playground saves itself, and can save every game ---------- */
+const offline = (() => {
+  const hasSW = "serviceWorker" in navigator && "caches" in window;
+  const list = $("#olist"), sheet = $("#sheet"), status = GAMES.map(() => "no");
+  const where = g => new URL(g.url, location.href);
+  async function ready(g) {
+    if (!hasSW || g.online) return false;
+    const u = where(g);
+    if (u.origin !== location.origin) return false;
+    if (g.sw) { const reg = await navigator.serviceWorker.getRegistration(u.href); if (!reg || !reg.active) return false; }
+    return !!(await caches.match(u.href, { ignoreSearch: true }) || await caches.match(new URL("index.html", u).href));
+  }
+  function waitActive(reg) {
+    return new Promise(res => {
+      const w = reg.installing || reg.waiting || reg.active;
+      if (!w || w.state === "activated") return res();
+      const t = setTimeout(res, 45000);
+      w.addEventListener("statechange", () => { if (w.state === "activated" || w.state === "redundant") { clearTimeout(t); res(); } });
+    });
+  }
+  async function save(g) {
+    if (!hasSW || g.online) return false;
+    const u = where(g);
+    if (u.origin !== location.origin) return false;
+    try {
+      if (g.sw) await waitActive(await navigator.serviceWorker.register(new URL(g.sw, u).href));
+      else await fetch(u.href, { cache: "reload" }); // our own sw.js keeps a copy
+    } catch (e) {}
+    return ready(g);
+  }
+  const label = { ok: "Ready ✓", no: "Not saved", busy: "Saving…", web: "Needs internet" };
+  function paint() {
+    list.innerHTML = GAMES.map((g, i) => `<li style="--c:${g.color}"><span class="ic"><svg viewBox="0 0 48 48">${ICONS[DOCK_ICON[g.id] || g.icon] || ICONS.spark}</svg></span><span class="nm">${esc(g.title)}</span><span class="st ${status[i]}">${label[status[i]]}</span></li>`).join("");
+    const n = status.filter(x => x === "ok").length, can = GAMES.filter(g => !g.online).length;
+    $("#ocount").textContent = `${n} of ${GAMES.length} games ready to play offline`;
+    $("#offBtn").classList.toggle("ready", n >= can);
+    cards.forEach((c, i) => c.classList.toggle("needs-net", status[i] !== "ok"));
+  }
+  async function check() {
+    await Promise.all(GAMES.map(async (g, i) => { status[i] = g.online ? "web" : (await ready(g).catch(() => false)) ? "ok" : "no"; }));
+    paint();
+  }
+  async function saveAll() {
+    const b = $("#saveAll");
+    if (!navigator.onLine) { b.textContent = "Connect to the internet first"; return; }
+    b.disabled = true; b.textContent = "Saving…";
+    for (let i = 0; i < GAMES.length; i++) {
+      if (status[i] === "ok" || status[i] === "web") continue;
+      status[i] = "busy"; paint();
+      status[i] = (await save(GAMES[i])) ? "ok" : "no"; paint();
+      if (status[i] === "ok") tone(SCALE[i % 8], .08, "triangle", .08);
+    }
+    b.disabled = false;
+    const left = status.filter(x => x === "no").length;
+    b.textContent = left ? "Try again" : "All saved!";
+    if (!left) { fanfare(); const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top, 60); }
+  }
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  $("#otip").innerHTML = standalone
+    ? "Tip: before you fly, open each game once and play for a few seconds. That saves its fonts too and shows you which games run smoothly on this device."
+    : ios ? "First add Playground to your Home Screen: tap the <b>Share</b> button, then <b>Add to Home Screen</b>. Open Playground from the new icon and press Save there. That copy is the one that works on the plane."
+          : "Tip: put Playground on the Home screen first. In Chrome tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>). Then open it from the new icon.";
+  $("#offBtn").onclick = () => { sheet.classList.add("open"); check(); };
+  $("#sheetClose").onclick = () => sheet.classList.remove("open");
+  sheet.addEventListener("click", e => { if (e.target === sheet) sheet.classList.remove("open"); });
+  $("#saveAll").onclick = saveAll;
+  const net = () => document.body.classList.toggle("offline", !navigator.onLine);
+  addEventListener("online", net); addEventListener("offline", net); net();
+  if (hasSW) {
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(check).catch(() => {});
+    check();
+  } else { $("#offBtn").style.display = "none"; }
+  return { check };
+})();
 
 /* ---------- start: link (#id), else the last game played, else the first ---------- */
 measure();
