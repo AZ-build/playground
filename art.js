@@ -52,6 +52,15 @@
       <text class="a-rise" style="animation-delay:-5s" x="146" y="150" font-family="Lilita One" font-size="16" fill="#fff8">c</text>
       ${twinkle(46, 30, 7, "#fff", 0)}${twinkle(158, 40, 6, "#fff", -1.2)}${twinkle(140, 18, 4, "#fff", -0.6)}`,
 
+    "art-studio": () => `${sky("as-bg", "#ffe3f0", "#ffb3d6")}
+      ${rays(100, 70, 14, "#fff", 0.25)}
+      <g class="a-float" style="animation-duration:5s"><rect x="54" y="26" width="92" height="70" rx="5" fill="#fff" stroke="${INK}" stroke-width="3"/>
+        <path d="M64 80c8-26 20-26 26-8s18 16 30-14" fill="none" stroke="#ff4f8b" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="122" cy="44" r="9" fill="#ffd23f" stroke="${INK}" stroke-width="2"/><path d="M66 92l16-18 12 10 14-12 30 20z" fill="#49d17a" opacity=".9"/></g>
+      <g class="a-bob"><g transform="translate(22 86) rotate(-12)"><path d="M24 4C12 4 4 12 4 21c0 8 6 10 11 8 4-1 5 2 3 6-2 4 1 6 5 6 11 0 19-8 19-19S35 4 24 4z" fill="#ffd23f" stroke="${INK}" stroke-width="2.5"/><circle cx="14" cy="17" r="3.5" fill="#ff4f8b"/><circle cx="23" cy="11" r="3.5" fill="#7a4cff"/><circle cx="32" cy="16" r="3.5" fill="#33c3ff"/><circle cx="33" cy="26" r="3.5" fill="#49d17a"/></g></g>
+      <g class="a-steer" style="animation-duration:2.4s"><g transform="translate(150 70) rotate(30)"><rect x="-6" y="-4" width="12" height="48" rx="3" fill="#7a4cff" stroke="${INK}" stroke-width="2.5"/><path d="M-6 44l6 14 6-14z" fill="#f6d2a6" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-2 53l2 5 2-5z" fill="#7a4cff"/></g></g>
+      ${twinkle(40, 26, 7, "#fff", 0)}${twinkle(170, 30, 6, "#fff", -1)}${twinkle(176, 118, 5, "#fff", -.5)}`,
+
     "puzzle-park": () => `${sky("pp-bg", "#b5ecff", "#45b8ff")}
       ${cloud(30, 20, .7, -4, 18)}${cloud(176, 14, .6, -10, 22)}
       <path d="M0 118Q50 100 100 114T200 108V140H0z" fill="#7fd66a"/>
