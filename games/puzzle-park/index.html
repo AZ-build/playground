@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#38b6ff">
+<title>Puzzle Park</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2338b6ff'/%3E%3Ccircle cx='50' cy='56' r='30' fill='%2366d17a' stroke='%232b2440' stroke-width='6'/%3E%3Ccircle cx='40' cy='50' r='6' fill='%232b2440'/%3E%3Ccircle cx='60' cy='50' r='6' fill='%232b2440'/%3E%3C/svg%3E">
+<!--
+  PUZZLE PARK: Theo's puzzles and mazes (Playground game, games/puzzle-park/).
+  One self-contained file: no images, no fonts, no CDN, so it works fully offline
+  once the Playground has saved it. All art is original and drawn in SVG/canvas here.
+  Eight activities, each with its own levels; progress is saved in this browser
+  (localStorage key "puzzle-park-v1"). Pip the little dino guides with a voice
+  (the device's built-in text-to-speech) so very little reading is needed.
+  Built for an older, low-power Android tablet: 2D only, no blur filters,
+  animation only while something is moving.
+-->
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:root{--ink:#2b2440;--sky1:#7fd6ff;--sky2:#d8f6ff;--font:ui-rounded,"Nunito","Varela Round","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;--bar:58px}
+html,body{height:100%;overflow:hidden;background:var(--sky1);color:var(--ink);font-family:var(--font);overscroll-behavior:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+svg{display:block}
+#app{position:fixed;inset:0;background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%);overflow:hidden}
+#hills{position:absolute;left:0;right:0;bottom:0;height:30%;pointer-events:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+
+/* chunky toy buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:50px;height:50px;padding:0 14px;border-radius:16px;background:#fff;
+  box-shadow:0 5px 0 rgba(43,36,64,.28);font-weight:900;font-size:19px;transition:transform .08s}
+.btn:active,.btn.press{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,36,64,.28)}
+.btn svg{width:30px;height:30px}
+.btn.round{width:50px;padding:0;border-radius:50%}
+.btn.big{height:66px;font-size:26px;padding:0 26px;border-radius:22px}
+.btn.go{background:#2fd16b;color:#fff;box-shadow:0 6px 0 #18934a}
+.btn.go:active{box-shadow:0 1px 0 #18934a}
+.btn.off{opacity:.45}
+
+/* ---------- home ---------- */
+#home header{display:flex;align-items:center;gap:12px;flex:0 0 auto;margin-bottom:10px;position:relative;z-index:1}
+#home .pip{width:84px;height:84px;flex:none;animation:bob 2.4s ease-in-out infinite}
+#home h1{flex:1;font-size:clamp(30px,5.4vw,52px);line-height:1;font-weight:900;color:#fff;letter-spacing:.5px;
+  text-shadow:0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),2px 3px 0 var(--ink),-2px 3px 0 var(--ink),0 7px 0 rgba(43,36,64,.25)}
+#home h1 span{display:inline-block;color:#ffd23f}
+.starpill{display:flex;align-items:center;gap:6px;height:50px;padding:0 16px 0 10px;border-radius:999px;background:#fff;box-shadow:0 5px 0 rgba(43,36,64,.28);font-weight:900;font-size:22px}
+.starpill svg{width:32px;height:32px}
+#grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:clamp(8px,1.6vw,16px);position:relative;z-index:1}
+.act{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;background:var(--c);
+  box-shadow:0 7px 0 var(--d),inset 0 0 0 4px rgba(255,255,255,.35);color:#fff;padding:8px 6px 10px;min-height:0;overflow:hidden;transition:transform .1s}
+.act:active{transform:translateY(5px) scale(.98);box-shadow:0 2px 0 var(--d),inset 0 0 0 4px rgba(255,255,255,.35)}
+.act .ic{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.act .ic svg{height:100%;max-height:120px;width:auto;max-width:90%}
+.act .nm{font-weight:900;font-size:clamp(16px,2.3vw,24px);text-shadow:0 2px 0 rgba(0,0,0,.22);white-space:nowrap}
+.act .st{display:flex;align-items:center;gap:4px;margin-top:4px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:var(--ink);font-weight:900;font-size:15px}
+.act .st svg{width:18px;height:18px}
+.act.wake .ic svg{animation:wig .9s ease-in-out}
+@keyframes wig{25%{transform:rotate(-8deg) scale(1.08)}60%{transform:rotate(6deg) scale(1.04)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+
+/* ---------- level picker ---------- */
+.bar{display:flex;align-items:center;gap:10px;flex:0 0 auto;height:var(--bar);position:relative;z-index:3}
+.bar .ttl{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-weight:900;font-size:clamp(20px,3vw,30px);white-space:nowrap;overflow:hidden}
+.bar .ttl .chip{width:48px;height:48px;border-radius:14px;background:var(--c);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 0 var(--d)}
+.bar .ttl .chip svg{width:38px;height:38px}
+.bar .ttl b{overflow:hidden;text-overflow:ellipsis}
+#lvwrap{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;margin-top:10px;padding:6px 4px 20px;position:relative;z-index:1}
+#lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:14px}
+.lv{position:relative;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 6px 0 rgba(43,36,64,.22);font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.lv:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(43,36,64,.22)}
+.lv.done{background:var(--c);color:#fff;box-shadow:0 6px 0 var(--d);text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.lv.done::after{content:"";position:absolute;right:-4px;top:-6px;width:34px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 3l5.3 10.8 11.9 1.7-8.6 8.4 2 11.8L20 30.1 9.4 35.7l2-11.8-8.6-8.4 11.9-1.7z' fill='%23ffd23f' stroke='%232b2440' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.lv.next{animation:pulse 1.2s ease-in-out infinite;box-shadow:0 6px 0 rgba(43,36,64,.22),0 0 0 5px var(--c)}
+.lv.lock{opacity:.45;font-size:0}
+.lv.lock::before{content:"";width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='8' y='17' width='24' height='18' rx='4' fill='%232b2440'/%3E%3Cpath d='M13 18v-5a7 7 0 0114 0v5' fill='none' stroke='%232b2440' stroke-width='4'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes pulse{50%{transform:scale(1.08)}}
+
+/* ---------- play ---------- */
+#play{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#play .bar .ttl{font-size:clamp(18px,2.6vw,26px)}
+#prog{display:flex;align-items:center;gap:6px;flex:none}
+#prog .pd{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 3px rgba(43,36,64,.25)}
+#prog .pd.on{background:#ffd23f;box-shadow:inset 0 0 0 3px var(--ink)}
+#prog .txt{font-weight:900;font-size:22px;background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 rgba(43,36,64,.22);display:flex;align-items:center;gap:6px}
+#prog .txt svg{width:26px;height:26px}
+#stage{position:relative;flex:1;min-height:0;margin-top:8px}
+#hintBtn.glow{animation:pulse 1s ease-in-out infinite;background:#fff6c4}
+.cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+
+/* speech bubble from Pip */
+/* Pip's speech bubble floats over the top bar (never over the puzzle) */
+#tip{position:absolute;left:50%;top:max(4px,env(safe-area-inset-top));transform:translate(-50%,-90px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:8px;z-index:20;transition:opacity .2s,transform .3s cubic-bezier(.2,1.4,.4,1);width:max-content;max-width:min(66%,620px)}
+#tip.on{opacity:1;transform:translate(-50%,0)}
+#tip .pip{width:54px;height:54px;flex:none}
+#tip .say{background:#fff;border-radius:18px;padding:8px 14px;font-weight:900;font-size:clamp(16px,2.2vw,21px);line-height:1.15;box-shadow:0 4px 0 rgba(43,36,64,.2),0 0 0 3px var(--ink);position:relative}
+#tip .say::before{content:"";position:absolute;left:-13px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:12px solid var(--ink)}
+@media (orientation:portrait){#tip{max-width:94%}}
+
+/* win card */
+#win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(43,36,64,.45);z-index:50}
+#win.on{display:flex}
+#win .card{position:relative;background:#fff;border-radius:32px;padding:22px 26px 24px;text-align:center;box-shadow:0 10px 0 rgba(43,36,64,.35),0 0 0 5px var(--ink);animation:popin .45s cubic-bezier(.2,1.6,.4,1);max-width:92vw}
+#win .pip{width:130px;height:130px;margin:-80px auto 0;animation:hop .7s ease-in-out infinite alternate}
+#win h2{font-size:clamp(30px,5vw,44px);font-weight:900;margin:4px 0 2px}
+#win .bigstar{width:76px;height:76px;margin:4px auto 12px;animation:spinin .8s cubic-bezier(.2,1.5,.4,1)}
+#win .row{display:flex;gap:14px;justify-content:center;align-items:center}
+@keyframes popin{from{transform:scale(.4);opacity:0}}
+@keyframes hop{from{transform:translateY(6px) rotate(-4deg)}to{transform:translateY(-12px) rotate(4deg)}}
+@keyframes spinin{from{transform:scale(0) rotate(-200deg)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+
+/* ---------- activity pieces ---------- */
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+
+/* patterns */
+.pat{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+.pat .seq{display:flex;flex-wrap:wrap;width:min(100%,calc(var(--row) + 32px));align-items:center;justify-content:center;gap:clamp(4px,1vw,10px);background:rgba(255,255,255,.7);border-radius:26px;padding:clamp(8px,1.6vw,16px);box-shadow:0 5px 0 rgba(43,36,64,.15);max-width:100%}
+.pat .tok{width:var(--t);height:var(--t);flex:none;position:relative}
+.pat .tok.pop{animation:tokpop .5s}
+@keyframes tokpop{40%{transform:translateY(-14px) scale(1.15)}}
+.pat .slot{width:var(--t);height:var(--t);border-radius:18px;border:4px dashed #8a7fb0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--t)*.55);color:#8a7fb0;background:#fff;animation:pulse 1.4s ease-in-out infinite;flex:none}
+.pat .slot.fill{border:0;background:none;animation:none}
+.pat .ch{display:flex;gap:clamp(12px,3vw,30px)}
+.pat .opt{width:calc(var(--t)*1.45);height:calc(var(--t)*1.45);border-radius:24px;background:#fff;box-shadow:0 6px 0 rgba(43,36,64,.22);display:flex;align-items:center;justify-content:center}
+.pat .opt:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(43,36,64,.22)}
+.pat .opt svg{width:72%;height:72%}
+.pat .opt.gone{visibility:hidden}
+
+/* sliding */
+.sl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:24px}
+.sl .board{position:relative;border-radius:16px;background:#4a3f6b;box-shadow:0 0 0 6px var(--ink),0 10px 0 6px rgba(43,36,64,.3)}
+.sl .tile{position:absolute;border-radius:10px;background-repeat:no-repeat;box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset 0 -5px 0 rgba(0,0,0,.18);transition:transform .16s ease-out}
+.sl .tile b{position:absolute;left:6px;top:4px;min-width:30px;height:30px;padding:0 6px;border-radius:15px;background:rgba(255,255,255,.88);font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.sl.solved .tile{box-shadow:none;border-radius:0}
+.sl.solved .tile b{display:none}
+.sl .ref{border-radius:12px;box-shadow:0 0 0 4px #fff,0 6px 0 4px rgba(43,36,64,.2);background-size:cover;flex:none}
+.sl .tile.hint{animation:pulse .6s ease-in-out 3}
+
+/* memory */
+.mem{position:absolute;inset:0;display:grid;gap:clamp(6px,1.2vw,12px);place-content:center}
+.mc{position:relative;border-radius:18px;transition:transform .14s ease-in}
+.mc .face{position:absolute;inset:0;border-radius:inherit;display:flex;align-items:center;justify-content:center}
+.mc .back{background:#ff8a3d;box-shadow:0 5px 0 #c85d1a,inset 0 0 0 5px rgba(255,255,255,.4);
+  background-image:radial-gradient(circle,rgba(255,255,255,.35) 18%,transparent 20%);background-size:24px 24px}
+.mc .back svg{width:52%;height:52%}
+.mc .front{background:#fff;box-shadow:0 5px 0 rgba(43,36,64,.25),inset 0 0 0 4px #ffd8a8;display:none}
+.mc .front svg{width:78%;height:78%}
+.mc.up .front{display:flex}.mc.up .back{display:none}
+.mc.flip{transform:scaleX(0)}
+.mc.got .front{box-shadow:0 5px 0 #18934a,inset 0 0 0 5px #2fd16b}
+.mc.got{animation:tokpop .5s}
+
+/* shadow match + spot the difference */
+.dragon{position:absolute;touch-action:none;z-index:2}
+.dragon.lift{z-index:10;filter:drop-shadow(0 10px 0 rgba(43,36,64,.25))}
+.sil *{fill:#4b4368!important;stroke:#4b4368!important}
+.spot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px}
+.spot svg.pane{border-radius:18px;box-shadow:0 0 0 5px var(--ink),0 9px 0 5px rgba(43,36,64,.25);background:#fff;touch-action:none}
+
+@media (orientation:portrait){
+  #grid{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,1fr)}
+  .spot,.sl{flex-direction:column}
+}
+@media (max-height:560px){
+  :root{--bar:50px}
+  #home .pip{width:64px;height:64px}
+  .btn{height:44px;min-width:44px;font-size:17px}.btn.round{width:44px}.btn svg{width:26px;height:26px}
+  .starpill{height:44px;font-size:19px}
+  .bar .ttl .chip{width:42px;height:42px}
+  .act .st{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+html.lite #home .pip,html.lite .lv.next{animation:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="hills" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 140Q160 40 330 120T680 100T1000 90V300H0z" fill="#9be37a"/>
+    <path d="M0 210Q220 120 470 190T1000 170V300H0z" fill="#6fcf5e"/>
+  </svg>
+
+  <section id="home" class="screen on">
+    <header>
+      <div class="pip" id="homePip"></div>
+      <h1>Puzzle <span>Park</span></h1>
+      <div class="starpill" id="totalStars"></div>
+      <button class="btn round" id="muteBtn" aria-label="Sound on or off"></button>
+    </header>
+    <div id="grid"></div>
+  </section>
+
+  <section id="levels" class="screen">
+    <div class="bar">
+      <button class="btn round" id="lvBack" aria-label="Back"></button>
+      <div class="ttl" id="lvTitle"></div>
+      <button class="btn round" id="lvSay" aria-label="Say it again"></button>
+    </div>
+    <div id="lvwrap"><div id="lvgrid"></div></div>
+  </section>
+
+  <section id="play" class="screen">
+    <div class="bar">
+      <button class="btn round" id="plBack" aria-label="Back"></button>
+      <div class="ttl" id="plTitle"></div>
+      <div id="prog"></div>
+      <button class="btn round" id="hintBtn" aria-label="Help me"></button>
+      <button class="btn round" id="plSay" aria-label="Say it again"></button>
+    </div>
+    <div id="stage"></div>
+  </section>
+
+  <div id="tip"><div class="pip"></div><div class="say"></div></div>
+</div>
+
+<div id="win"><div class="card">
+  <div class="pip" id="winPip"></div>
+  <h2 id="winTxt">Great job!</h2>
+  <div class="bigstar" id="winStar"></div>
+  <div class="row">
+    <button class="btn big" id="winAgain" aria-label="Play again"></button>
+    <button class="btn big" id="winLevels" aria-label="All levels"></button>
+    <button class="btn big go" id="winNext" aria-label="Next level"></button>
+  </div>
+</div></div>
+<canvas id="fx"></canvas>
+<script>
+"use strict";
+/* =====================================================================
+   ART: everything is drawn here (all original). Objects live in a 100x100
+   box; picture scenes are 400x300.
+   ===================================================================== */
+const K = "#2b2440";
+const S = `stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+const S3 = `stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+const NS = 'xmlns="http://www.w3.org/2000/svg"';
+const svg = (inner, vb = "0 0 100 100", extra = "") => `<svg ${NS} viewBox="${vb}" ${extra}>${inner}</svg>`;
+const starPts = (cx, cy, r, ri = .45, n = 5) => {
+  const p = [];
+  for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r * ri : r; p.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1)); }
+  return p.join(" ");
+};
+
+/* Pip, the little dino who runs the park */
+const PIP_IN = `
+  <path d="M30 96q-20 6-26-6 14 2 24-8z" fill="#4fbf63" ${S}/>
+  <path d="M44 24l5-14 9 11M58 18l8-14 7 14M74 22l8-11 3 14" fill="#ff9f3d" ${S}/>
+  <ellipse cx="45" cy="112" rx="11" ry="6" fill="#4fbf63" ${S}/><ellipse cx="75" cy="112" rx="11" ry="6" fill="#4fbf63" ${S}/>
+  <ellipse cx="60" cy="88" rx="30" ry="24" fill="#66d17a" ${S}/>
+  <ellipse cx="60" cy="94" rx="17" ry="14" fill="#d9f7c9"/>
+  <path d="M33 82q-9 2-12-5M87 82q9 2 12-5" fill="none" ${S}/>
+  <ellipse cx="60" cy="50" rx="38" ry="31" fill="#66d17a" ${S}/>
+  <ellipse cx="46" cy="47" rx="9" ry="11" fill="#fff" ${S3}/><ellipse cx="74" cy="47" rx="9" ry="11" fill="#fff" ${S3}/>
+  <circle cx="48" cy="49" r="5.5" fill="${K}"/><circle cx="76" cy="49" r="5.5" fill="${K}"/>
+  <circle cx="50" cy="46.5" r="2" fill="#fff"/><circle cx="78" cy="46.5" r="2" fill="#fff"/>
+  <ellipse cx="34" cy="62" rx="6" ry="4" fill="#ff8fb1" opacity=".75"/><ellipse cx="86" cy="62" rx="6" ry="4" fill="#ff8fb1" opacity=".75"/>
+  <path d="M50 64q10 9 20 0" fill="#c9405e" ${S3}/>`;
+const PIP = svg(PIP_IN, "0 0 120 120");
+
+const ICON = {
+  back: `<svg viewBox="0 0 40 40"><path d="M24 8L12 20l12 12" fill="none" stroke="${K}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  home: `<svg viewBox="0 0 40 40"><path d="M6 19L20 7l14 12M11 16v16h18V16" fill="none" stroke="${K}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="23" width="6" height="9" rx="1" fill="${K}"/></svg>`,
+  speak: `<svg viewBox="0 0 40 40"><path d="M7 15h6l8-7v24l-8-7H7z" fill="${K}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M26 14q4 6 0 12M30 10q8 10 0 20" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  mute: `<svg viewBox="0 0 40 40"><path d="M7 15h6l8-7v24l-8-7H7z" fill="${K}" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M26 15l9 10M35 15l-9 10" stroke="#e0445e" stroke-width="4" stroke-linecap="round"/></svg>`,
+  hint: `<svg viewBox="0 0 40 40"><path d="M20 5a11 11 0 00-7 19.5c1.5 1.3 2 2.5 2 4.5h10c0-2 .5-3.2 2-4.5A11 11 0 0020 5z" fill="#ffd23f" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M15 33h10M16.5 37h7" stroke="${K}" stroke-width="3" stroke-linecap="round"/></svg>`,
+  again: `<svg viewBox="0 0 40 40"><path d="M31 20a11 11 0 11-3.5-8" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round"/><path d="M30 4v10H20" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  levels: `<svg viewBox="0 0 40 40"><g fill="${K}"><rect x="5" y="5" width="12" height="12" rx="3"/><rect x="23" y="5" width="12" height="12" rx="3"/><rect x="5" y="23" width="12" height="12" rx="3"/><rect x="23" y="23" width="12" height="12" rx="3"/></g></svg>`,
+  next: `<svg viewBox="0 0 40 40"><path d="M12 6l18 14-18 14z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>`,
+  star: `<svg viewBox="0 0 40 40"><polygon points="${starPts(20, 21, 17)}" fill="#ffd23f" stroke="${K}" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  apple: null // filled in below from OBJ
+};
+
+/* ---------- objects (100x100). name -> [default color, draw(color)] ---------- */
+const OBJ = {
+  apple: ["#ff4b4b", c => `<path d="M50 30c-10-8-34-8-36 18-2 22 14 40 26 40 5 0 7-3 10-3s5 3 10 3c12 0 28-18 26-40-2-26-26-26-36-18z" fill="${c}" ${S}/><path d="M50 30c0-8 2-14 8-20" fill="none" ${S}/><path d="M55 21c6-10 18-10 22-6-4 8-14 10-22 6z" fill="#5cc94f" ${S3}/><ellipse cx="31" cy="48" rx="5" ry="9" fill="#fff" opacity=".45"/>`],
+  star: ["#ffd23f", c => `<polygon points="${starPts(50, 54, 44)}" fill="${c}" ${S}/><circle cx="42" cy="52" r="3.5" fill="${K}"/><circle cx="58" cy="52" r="3.5" fill="${K}"/><path d="M44 62q6 5 12 0" fill="none" ${S3}/>`],
+  heart: ["#ff5fa2", c => `<path d="M50 88C20 68 8 52 8 34 8 20 18 10 31 10c9 0 15 5 19 12 4-7 10-12 19-12 13 0 23 10 23 24 0 18-12 34-42 54z" fill="${c}" ${S}/><ellipse cx="28" cy="32" rx="6" ry="9" fill="#fff" opacity=".45" transform="rotate(-25 28 32)"/>`],
+  fish: ["#ff8a3d", c => `<path d="M68 50L93 30v40z" fill="${c}" ${S}/><path d="M8 50c8-18 22-26 38-26 18 0 30 12 30 26S64 76 46 76C30 76 16 68 8 50z" fill="${c}" ${S}/><path d="M46 26q10 24 0 48" fill="none" ${S3} opacity=".6"/><circle cx="26" cy="45" r="6" fill="#fff" ${S3}/><circle cx="25" cy="45" r="3" fill="${K}"/><path d="M12 56q6 2 10-1" fill="none" ${S3}/>`],
+  sun: ["#ffc21f", c => `<g ${S}>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M50 4v12" transform="rotate(${i * 45} 50 50)"/>`).join("")}</g><circle cx="50" cy="50" r="27" fill="${c}" ${S}/><circle cx="41" cy="47" r="3.5" fill="${K}"/><circle cx="59" cy="47" r="3.5" fill="${K}"/><path d="M41 57q9 8 18 0" fill="none" ${S3}/>`],
+  moon: ["#ffe27a", c => `<path d="M60 8a42 42 0 1 0 32 66A36 36 0 0 1 60 8z" fill="${c}" ${S}/><circle cx="34" cy="62" r="5" fill="#000" opacity=".08"/><circle cx="46" cy="30" r="4" fill="#000" opacity=".08"/>`],
+  car: ["#ff4b4b", c => `<path d="M6 68V54q0-7 7-8l12-2 10-14q3-4 8-4h22q5 0 8 4l10 14 7 1q6 1 6 8v15z" fill="${c}" ${S}/><path d="M38 44l7-11h9v11zM61 44V33h6l7 11z" fill="#bfe8ff" ${S3}/><circle cx="28" cy="70" r="11" fill="#4b4368" ${S}/><circle cx="72" cy="70" r="11" fill="#4b4368" ${S}/><circle cx="28" cy="70" r="4" fill="#ddd"/><circle cx="72" cy="70" r="4" fill="#ddd"/><rect x="84" y="52" width="7" height="5" rx="2" fill="#ffe27a"/>`],
+  tree: ["#4fbf63", c => `<rect x="43" y="60" width="14" height="32" rx="3" fill="#a0612f" ${S}/><path d="M50 6c14 0 22 10 22 20 10 4 14 12 12 22-2 12-14 16-24 14-4 4-16 4-20 0-10 2-22-2-24-14-2-10 2-18 12-22 0-10 8-20 22-20z" fill="${c}" ${S}/><circle cx="36" cy="34" r="4" fill="#ff4b4b"/><circle cx="62" cy="44" r="4" fill="#ff4b4b"/><circle cx="52" cy="24" r="4" fill="#ff4b4b"/>`],
+  flower: ["#ff5fbf", c => `<path d="M50 58v34" stroke="#3c9a3c" stroke-width="6" stroke-linecap="round"/><path d="M50 80q-16-12-24-4 8 12 24 4zM50 74q14-12 22-6-8 12-22 6z" fill="#5cc94f" ${S3}/>${[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<circle cx="${(50 + Math.cos(a) * 17).toFixed(1)}" cy="${(36 + Math.sin(a) * 17).toFixed(1)}" r="12" fill="${c}" ${S3}/>`; }).join("")}<circle cx="50" cy="36" r="11" fill="#ffd23f" ${S3}/>`],
+  house: ["#5cb8ff", c => `<path d="M18 48v44h64V48" fill="${c}" ${S}/><path d="M6 54L50 12l44 42z" fill="#ff6b5b" ${S}/><rect x="42" y="66" width="16" height="26" rx="2" fill="#a0612f" ${S3}/><rect x="23" y="60" width="13" height="13" fill="#fff6b0" ${S3}/><rect x="64" y="60" width="13" height="13" fill="#fff6b0" ${S3}/>`],
+  ball: ["#5c7cff", c => `<circle cx="50" cy="50" r="40" fill="${c}"/><path d="M12 38q38 16 76 0M12 62q38 16 76 0" fill="none" stroke="#fff" stroke-width="9"/><circle cx="50" cy="50" r="40" fill="none" ${S}/><ellipse cx="34" cy="28" rx="8" ry="5" fill="#fff" opacity=".5" transform="rotate(-30 34 28)"/>`],
+  cat: ["#ffa94d", c => `<path d="M20 42L18 8l24 18h16l24-18-2 34q8 10 8 22c0 18-18 28-38 28S12 82 12 64q0-12 8-22z" fill="${c}" ${S}/><path d="M24 18l10 10M76 18L66 28" ${S3} opacity=".5"/><ellipse cx="37" cy="56" rx="5" ry="7" fill="${K}"/><ellipse cx="63" cy="56" rx="5" ry="7" fill="${K}"/><circle cx="38.5" cy="53.5" r="1.8" fill="#fff"/><circle cx="64.5" cy="53.5" r="1.8" fill="#fff"/><path d="M46 66h8l-4 5z" fill="#ff7aa8" ${S3}/><path d="M50 71q-4 6-9 3M50 71q4 6 9 3M30 68H12M30 73l-16 5M70 68h18M70 73l16 5" fill="none" ${S3}/>`],
+  dino: ["#66d17a", c => `<path d="M4 76q16 0 24-12 8-18 26-18 10 0 12-14 2-16 18-16 12 0 13 10 1 8-9 10l-8 1q3 12-1 22l-2 24H65l-2-14H49l-2 14H35l-1-15q-14 6-30-2z" fill="${c}" ${S}/><path d="M38 50l4-8 5 7M52 46l3-9 5 8" fill="#ff9f3d" ${S3}/><circle cx="82" cy="24" r="3.5" fill="${K}"/><path d="M92 33q-6 3-12 0" fill="none" ${S3}/><ellipse cx="50" cy="64" rx="10" ry="6" fill="#fff" opacity=".35"/>`],
+  rocket: ["#ff4b4b", c => `<path d="M32 54l-16 18 2 16 16-12zM68 54l16 18-2 16-16-12z" fill="${c}" ${S}/><path d="M40 70q10 34 20 0z" fill="#ffb21f" ${S3}/><path d="M50 4c16 12 22 34 18 66H32C28 38 34 16 50 4z" fill="#f4f4fb" ${S}/><path d="M50 4c7 5 12 12 15 20H35c3-8 8-15 15-20z" fill="${c}" ${S}/><circle cx="50" cy="42" r="9" fill="#7fd6ff" ${S}/>`],
+  boat: ["#3d8bff", c => `<path d="M50 64V10" ${S}/><path d="M54 14l30 42H54z" fill="#fff" ${S}/><path d="M46 22L22 56h24z" fill="#ffd23f" ${S}/><path d="M8 62h84L78 86H22z" fill="${c}" ${S}/><circle cx="34" cy="73" r="3" fill="#fff"/><circle cx="50" cy="73" r="3" fill="#fff"/><circle cx="66" cy="73" r="3" fill="#fff"/>`],
+  duck: ["#ffd23f", c => `<path d="M82 36l14 4-14 7z" fill="#ff8a3d" ${S3}/><path d="M18 60c0-10 10-14 22-12 0-14 8-26 24-26 12 0 18 8 18 16v8c-2 6-6 8-8 10 10 4 14 12 12 22-2 10-14 14-34 14S18 78 18 60z" fill="${c}" ${S}/><circle cx="68" cy="36" r="4" fill="${K}"/><path d="M38 64q16-8 28 4-12 12-28-4z" fill="#fff" opacity=".5" ${S3}/>`],
+  cupcake: ["#ff8fd0", c => `<path d="M22 54h56l-9 38H31z" fill="#5cc8ff" ${S}/><path d="M36 56l3 34M50 56v34M64 56l-3 34" ${S3} opacity=".5"/><path d="M16 58c-6-12 6-22 14-20 0-12 12-20 22-16 10-4 22 4 20 14 10 0 16 12 10 22z" fill="${c}" ${S}/><circle cx="52" cy="14" r="7" fill="#ff3b5c" ${S3}/><g fill="#fff"><rect x="30" y="40" width="7" height="3" rx="1.5" transform="rotate(30 33 41)"/><rect x="58" y="34" width="7" height="3" rx="1.5" transform="rotate(-20 61 35)"/><rect x="46" y="44" width="7" height="3" rx="1.5"/></g>`],
+  balloon: ["#ff4b6e", c => `<path d="M50 74q-8 8 0 14t0 10" fill="none" ${S3}/><path d="M45 72h10l3 6H42z" fill="${c}" ${S3}/><path d="M50 72c-18 0-32-16-32-36 0-16 14-30 32-30s32 14 32 30c0 20-14 36-32 36z" fill="${c}" ${S}/><ellipse cx="36" cy="28" rx="6" ry="10" fill="#fff" opacity=".45" transform="rotate(20 36 28)"/>`],
+  umbrella: ["#a77bff", c => `<path d="M50 50v32q0 9-9 9t-9-9" fill="none" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M6 52a44 42 0 0 1 88 0q-7-7-14 0-8-7-15 0-7-7-15 0-7-7-15 0-8-7-15 0-7-7-14 0z" fill="${c}" ${S}/><path d="M50 10V4" ${S}/><path d="M50 12q-14 16-15 40M50 12q14 16 15 40" fill="none" ${S3} opacity=".5"/>`],
+  icecream: ["#ff9ccf", c => `<path d="M28 52l22 44 22-44z" fill="#f2b36b" ${S}/><path d="M34 60l24 18M42 56l20 14M66 60L42 78" ${S3} opacity=".45"/><path d="M22 54c-7-4-7-14 2-18 0-16 12-28 26-28s26 12 26 28c9 4 9 14 2 18z" fill="${c}" ${S}/><circle cx="50" cy="10" r="6" fill="#ff3b5c" ${S3}/><path d="M36 44q4 6 8 0M56 44q4 6 8 0" fill="none" ${S3} opacity=".5"/>`],
+  mushroom: ["#ff4b4b", c => `<path d="M36 50h28l4 32q0 8-18 8t-18-8z" fill="#fff3dc" ${S}/><path d="M8 54C8 28 28 10 50 10s42 18 42 44z" fill="${c}" ${S}/><circle cx="32" cy="34" r="7" fill="#fff"/><circle cx="58" cy="24" r="6" fill="#fff"/><circle cx="72" cy="42" r="6" fill="#fff"/><circle cx="48" cy="44" r="4" fill="#fff"/>`],
+  crown: ["#ffd23f", c => `<path d="M12 76L6 26l24 22 20-32 20 32 24-22-6 50z" fill="${c}" ${S}/><rect x="10" y="74" width="80" height="14" rx="4" fill="${c}" ${S}/><circle cx="30" cy="81" r="4" fill="#ff4b6e"/><circle cx="50" cy="81" r="4" fill="#3d8bff"/><circle cx="70" cy="81" r="4" fill="#2fd16b"/><circle cx="6" cy="24" r="5" fill="#fff" ${S3}/><circle cx="50" cy="14" r="5" fill="#fff" ${S3}/><circle cx="94" cy="24" r="5" fill="#fff" ${S3}/>`],
+  present: ["#ff4b6e", c => `<rect x="14" y="42" width="72" height="50" rx="4" fill="${c}" ${S}/><rect x="9" y="28" width="82" height="16" rx="4" fill="${c}" ${S}/><path d="M43 28h14v64H43z" fill="#ffd23f" ${S3}/><path d="M50 27c-10-16-30-14-24-2 4 6 16 4 24 2zM50 27c10-16 30-14 24-2-4 6-16 4-24 2z" fill="#ffd23f" ${S3}/>`],
+  snowman: ["#ff4b4b", c => `<circle cx="50" cy="70" r="24" fill="#fff" ${S}/><circle cx="50" cy="34" r="18" fill="#fff" ${S}/><path d="M34 12h32M38 12V0h24v12" fill="#4b4368" ${S}/><circle cx="44" cy="31" r="2.8" fill="${K}"/><circle cx="56" cy="31" r="2.8" fill="${K}"/><path d="M50 37l12 3-12 3z" fill="#ff8a3d" ${S3}/><path d="M32 47q18 9 36 0v7q-18 8-36 0z" fill="${c}" ${S3}/><path d="M62 52l4 14h-8z" fill="${c}" ${S3}/><circle cx="50" cy="66" r="3" fill="${K}"/><circle cx="50" cy="78" r="3" fill="${K}"/>`],
+  leaf: ["#5cc94f", c => `<path d="M12 88C8 42 38 12 90 10c2 48-28 78-78 78z" fill="${c}" ${S}/><path d="M12 88L64 36M38 62l-2-16M50 50l12 2M30 70l16 2" fill="none" ${S3}/>`],
+  turtle: ["#3fae5c", c => `<ellipse cx="28" cy="70" rx="8" ry="10" fill="#9be37a" ${S3}/><ellipse cx="72" cy="70" rx="8" ry="10" fill="#9be37a" ${S3}/><circle cx="88" cy="56" r="11" fill="#9be37a" ${S}/><circle cx="91" cy="53" r="2.5" fill="${K}"/><path d="M12 66C12 40 28 24 50 24s38 16 38 42z" fill="${c}" ${S}/><path d="M38 66l4-14h16l4 14M42 52l-8-14M58 52l8-14" fill="none" ${S3} opacity=".55"/>`],
+  bird: ["#3db0ff", c => `<path d="M76 38l16 4-16 6z" fill="#ff8a3d" ${S3}/><path d="M14 56c0-20 16-32 34-32 14 0 24 8 26 18v6c-2 18-16 30-36 30-14 0-24-10-24-22z" fill="${c}" ${S}/><path d="M28 52q16-16 32 4-16 8-32-4z" fill="#fff" opacity=".5" ${S3}/><circle cx="62" cy="38" r="4" fill="${K}"/><path d="M36 78l-2 10M46 78l2 10" ${S3}/>`],
+  butterfly: ["#ff8a3d", c => `<path d="M48 46C38 20 10 12 8 30c-2 14 18 18 40 16zM52 46c10-26 38-34 40-16 2 14-18 18-40 16zM48 52c-20 0-34 8-28 22 6 12 22 2 28-22zM52 52c20 0 34 8 28 22-6 12-22 2-28-22z" fill="${c}" ${S}/><circle cx="24" cy="30" r="5" fill="#fff" opacity=".7"/><circle cx="76" cy="30" r="5" fill="#fff" opacity=".7"/><rect x="45" y="30" width="10" height="44" rx="5" fill="${K}"/><path d="M48 32q-6-12-12-14M52 32q6-12 12-14" fill="none" ${S3}/>`],
+  carrot: ["#ff8a3d", c => `<path d="M44 28c-8-10-6-20-2-22 4 6 6 14 6 22M56 28c8-10 6-20 2-22-4 6-6 14-6 22M50 28V8" fill="#5cc94f" ${S3}/><path d="M28 34c0-4 4-8 10-8h24c6 0 10 4 10 8L54 92q-4 6-8 0z" fill="${c}" ${S}/><path d="M36 44h8M60 56h-8M40 66h8" ${S3} opacity=".55"/>`],
+  cloud: ["#ffffff", c => `<path d="M24 76c-12 0-18-8-18-17 0-10 8-17 18-17 0-14 10-24 24-24 12 0 20 8 24 16 12 0 22 8 22 21s-10 21-22 21z" fill="${c}" ${S}/><circle cx="40" cy="56" r="3" fill="${K}"/><circle cx="58" cy="56" r="3" fill="${K}"/><path d="M44 64q5 4 10 0" fill="none" ${S3}/>`],
+  kite: ["#3d8bff", c => `<path d="M50 84q-6 6 0 10t-4 6" fill="none" ${S3}/><path d="M50 6l28 32-28 46-28-46z" fill="${c}" ${S}/><path d="M50 6v78M22 38h56" fill="none" ${S3}/><path d="M50 6l28 32H50zM50 84L22 38h28z" fill="#fff" opacity=".35"/>`]
+};
+const OBJ_NAMES = Object.keys(OBJ);
+const obj = (name, color) => OBJ[name][1](color || OBJ[name][0]);
+const objSvg = (name, color, extra = "") => svg(obj(name, color), "0 0 100 100", extra);
+const SAYNAME = { icecream: "ice cream" };
+const nameOf = n => SAYNAME[n] || n;
+ICON.apple = objSvg("apple");
+
+/* plain shapes for the pattern game */
+const SHAPE = {
+  circle: c => `<circle cx="50" cy="50" r="40" fill="${c}" ${S}/>`,
+  square: c => `<rect x="12" y="12" width="76" height="76" rx="12" fill="${c}" ${S}/>`,
+  triangle: c => `<path d="M50 9l42 78H8z" fill="${c}" ${S}/>`,
+  star: c => `<polygon points="${starPts(50, 54, 46)}" fill="${c}" ${S}/>`,
+  heart: c => `<path d="M50 88C20 68 8 52 8 34 8 20 18 10 31 10c9 0 15 5 19 12 4-7 10-12 19-12 13 0 23 10 23 24 0 18-12 34-42 54z" fill="${c}" ${S}/>`,
+  diamond: c => `<path d="M50 6l38 44-38 44-38-44z" fill="${c}" ${S}/>`
+};
+const COLORS = { red: "#ff4b4b", blue: "#3d8bff", yellow: "#ffd23f", green: "#2fd16b", purple: "#a77bff", orange: "#ff8a3d", pink: "#ff7ac8" };
+
+/* activity icons */
+const ACT_ICON = {
+  maze: svg(`<rect x="8" y="8" width="84" height="84" rx="14" fill="#fff" ${S}/><path d="M24 8v44h20M44 30h24v-22M68 52v40M24 72h24M86 52H68" fill="none" stroke="#1f7fc0" stroke-width="7" stroke-linecap="round"/><circle cx="16" cy="84" r="7" fill="#66d17a" ${S3}/><path d="M84 14v18" ${S3}/><path d="M84 14l-12 5 12 5z" fill="#ff4b6e" ${S3}/>`),
+  jigsaw: svg(`<path d="M10 22h20a8 8 0 1 1 16 0h18v18a8 8 0 1 0 0 16v18H46a8 8 0 1 0-16 0H10V56a8 8 0 1 1 0-16z" fill="#ffd23f" ${S} transform="rotate(-8 40 48)"/><path d="M56 46h16a7 7 0 1 1 14 0h6v40H56V74a7 7 0 1 0 0-14z" fill="#fff" ${S} transform="rotate(10 74 66)"/>`),
+  slide: svg(`<rect x="6" y="6" width="88" height="88" rx="14" fill="#4b3a8f" ${S}/>${[0, 1, 2].map(r => [0, 1, 2].map(c => (r === 2 && c === 2) ? "" : `<rect x="${12 + c * 27}" y="${12 + r * 27}" width="23" height="23" rx="5" fill="${["#ffd23f", "#ff7ac8", "#7fd6ff"][(r + c) % 3]}" ${S3}/>`).join("")).join("")}<path d="M66 84h18M78 78l6 6-6 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`),
+  patterns: svg(`<circle cx="18" cy="34" r="12" fill="#ff4b4b" ${S3}/><rect x="38" y="22" width="24" height="24" rx="5" fill="#3d8bff" ${S3}/><circle cx="82" cy="34" r="12" fill="#ff4b4b" ${S3}/><rect x="26" y="58" width="48" height="36" rx="10" fill="#fff" stroke="${K}" stroke-width="4" stroke-dasharray="7 6"/><text x="50" y="87" text-anchor="middle" font-size="32" font-weight="900" font-family="system-ui,sans-serif" fill="${K}">?</text>`),
+  dots: svg(`<polyline points="50,8 61,36 92,38 68,56 76,88 50,70" fill="none" ${S}/><polyline points="50,70 24,88 32,56 8,38 39,36" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 7" stroke-linecap="round"/>${[[50, 8], [61, 36], [92, 38], [68, 56], [76, 88], [50, 70], [24, 88], [32, 56], [8, 38], [39, 36]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="6" fill="${i < 6 ? K : "#fff"}" ${S3}/>`).join("")}`),
+  spot: svg(`<rect x="4" y="18" width="42" height="54" rx="8" fill="#fff" ${S3}/><rect x="54" y="18" width="42" height="54" rx="8" fill="#fff" ${S3}/><circle cx="25" cy="40" r="9" fill="#ff4b4b"/><circle cx="75" cy="40" r="9" fill="#3d8bff"/><path d="M14 62h22M64 62h22" ${S3}/><circle cx="62" cy="54" r="20" fill="#bfe8ff" fill-opacity=".55" stroke="${K}" stroke-width="6"/><path d="M76 68l14 16" stroke="${K}" stroke-width="10" stroke-linecap="round"/>`),
+  memory: svg(`<rect x="8" y="16" width="44" height="62" rx="9" fill="#ff8a3d" ${S} transform="rotate(-10 30 47)"/><rect x="48" y="22" width="44" height="62" rx="9" fill="#fff" ${S} transform="rotate(8 70 53)"/><g transform="translate(50 32) scale(.42) rotate(8 50 50)">${obj("heart")}</g>`),
+  shadow: svg(`<g transform="translate(40 30) scale(.62)" class="sil">${obj("duck")}</g><g transform="translate(2 6) scale(.62)">${obj("duck")}</g><path d="M50 30q8-10 18-6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/>`)
+};
+
+/* ---------- picture scenes for jigsaw and sliding puzzles (400x300) ---------- */
+const place = (name, x, y, size, color, flip) => `<g transform="translate(${x} ${y}) scale(${(size / 100) * (flip ? -1 : 1)} ${size / 100})${flip ? " translate(-100 0)" : ""}">${obj(name, color)}</g>`;
+const grad = (id, a, b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="300" fill="url(#${id})"/>`;
+const seeded = s => () => (s = (s * 9301 + 49297) % 233280) / 233280;
+const dots = (n, seed, col, rmin, rmax, h = 300) => { const r = seeded(seed); let o = ""; for (let i = 0; i < n; i++) o += `<circle cx="${(r() * 400).toFixed(0)}" cy="${(r() * h).toFixed(0)}" r="${(rmin + r() * (rmax - rmin)).toFixed(1)}" fill="${col}"/>`; return o; };
+const pipAt = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s / 120})">${PIP_IN}</g>`;
+
+const PICS = [
+  { name: "Pip's garden", svg: () => `${grad("g1", "#8fdcff", "#e6f9ff")}
+    ${place("sun", 300, 14, 80)}${place("cloud", 30, 20, 70)}${place("cloud", 170, 40, 50)}
+    <path d="M0 190Q100 130 210 180T400 160V300H0z" fill="#9be37a" ${S}/><path d="M0 240Q150 200 260 236T400 228V300H0z" fill="#6fcf5e" ${S}/>
+    ${pipAt(140, 120, 140)}${place("flower", 20, 196, 70, "#ff5fbf")}${place("flower", 80, 214, 60, "#ffd23f")}${place("flower", 300, 200, 70, "#a77bff")}${place("flower", 350, 222, 56, "#ff8a3d")}${place("butterfly", 70, 90, 60, "#ff7ac8")}${place("mushroom", 268, 236, 48)}` },
+  { name: "Rocket trip", svg: () => `${grad("g2", "#1b1446", "#3d2a8a")}${dots(70, 7, "#fff", .8, 2.4)}
+    <circle cx="330" cy="230" r="54" fill="#ff8a3d" ${S}/><ellipse cx="330" cy="230" rx="90" ry="18" fill="none" stroke="#ffd23f" stroke-width="8"/><path d="M290 200q30-14 70 4" fill="none" stroke="#fff" stroke-width="6" opacity=".3" stroke-linecap="round"/>
+    ${place("moon", 40, 30, 80)}${place("star", 300, 40, 44)}${place("star", 200, 230, 36)}
+    <g transform="rotate(30 170 140)">${place("rocket", 110, 40, 150)}</g>
+    <circle cx="60" cy="230" r="26" fill="#5cc8ff" ${S}/><path d="M44 222q10-8 18 2t14-4" fill="none" stroke="#2fd16b" stroke-width="7" stroke-linecap="round"/>` },
+  { name: "Under the sea", svg: () => `${grad("g3", "#4fc3ff", "#1d5fbf")}
+    ${dots(18, 3, "rgba(255,255,255,.55)", 3, 8)}
+    <path d="M0 250Q100 230 200 250T400 244V300H0z" fill="#f5d48a" ${S}/>
+    <path d="M40 260q-14-40 4-80 14-30-2-60M70 256q16-34-2-70" fill="none" stroke="#2fa85a" stroke-width="10" stroke-linecap="round"/>
+    <path d="M350 258q-16-40 2-80" fill="none" stroke="#2fa85a" stroke-width="10" stroke-linecap="round"/>
+    ${place("fish", 110, 60, 110, "#ff8a3d")}${place("fish", 250, 130, 80, "#ffd23f", 1)}${place("fish", 220, 30, 60, "#ff7ac8", 1)}${place("turtle", 150, 190, 90)}
+    <path d="M296 252l14-26 14 26z" fill="#ff7a8a" ${S3}/><circle cx="320" cy="246" r="8" fill="#fff" ${S3}/>` },
+  { name: "Snowy night", svg: () => `${grad("g4", "#1d2c6b", "#5470c9")}${place("moon", 300, 20, 60)}${dots(40, 11, "#fff", 1.5, 4, 240)}
+    <path d="M0 220Q120 190 230 214T400 206V300H0z" fill="#f4f8ff" ${S}/>
+    ${place("house", 30, 110, 130, "#ff8a5b")}<path d="M38 166L94 116l56 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <g transform="translate(176 92)"><path d="M48 0l38 60H62l30 48H4l30-48H10z" fill="#2fa85a" ${S}/><rect x="40" y="108" width="16" height="22" fill="#a0612f" ${S3}/><polygon points="${starPts(48, 0, 13)}" fill="#ffd23f" ${S3}/><circle cx="36" cy="54" r="5" fill="#ff4b4b"/><circle cx="60" cy="70" r="5" fill="#3d8bff"/><circle cx="40" cy="92" r="5" fill="#ffd23f"/><circle cx="70" cy="96" r="5" fill="#ff7ac8"/></g>
+    ${place("snowman", 296, 132, 100)}${place("present", 250, 220, 50, "#a77bff")}${place("present", 160, 226, 40)}` },
+  { name: "Rainbow castle", svg: () => `${grad("g5", "#ffe0f7", "#bfe8ff")}
+    ${["#ff5f6d", "#ffa94d", "#ffe14d", "#6ee27a", "#5cc8ff", "#a77bff"].map((c, i) => `<path d="M${20 + i * 14} 300a${180 - i * 14} ${180 - i * 14} 0 01${360 - i * 28} 0" fill="none" stroke="${c}" stroke-width="14"/>`).join("")}
+    ${place("cloud", 0, 200, 90)}${place("cloud", 310, 210, 90)}
+    <g ${S}><path d="M130 300V170h20v-14h14v14h14v-14h14v14h14v-14h14v14h20v130z" fill="#fff"/><path d="M110 300V140h34v160zM256 300V140h34v160z" fill="#f2e8ff"/><path d="M106 142l21-44 21 44zM252 142l21-44 21 44z" fill="#ff7ac8"/><path d="M182 300v-40a18 18 0 0136 0v40z" fill="#a77bff"/><rect x="120" y="170" width="14" height="22" rx="7" fill="#5cc8ff"/><rect x="266" y="170" width="14" height="22" rx="7" fill="#5cc8ff"/></g>
+    <path d="M127 98V70" ${S3}/><path d="M127 70l20 7-20 7z" fill="#ffd23f" ${S3}/>${place("star", 186, 120, 30)}` },
+  { name: "Choo-choo train", svg: () => `${grad("g6", "#9be0ff", "#fff5d6")}${place("sun", 20, 16, 70)}${place("cloud", 250, 24, 60)}
+    <path d="M0 200Q120 120 230 180T400 150V300H0z" fill="#9be37a" ${S}/>
+    <rect y="246" width="400" height="54" fill="#c98a4a"/><path d="M0 252h400M0 268h400" stroke="#6b4a2b" stroke-width="5"/>${Array.from({ length: 14 }, (_, i) => `<rect x="${i * 30 + 4}" y="248" width="10" height="24" fill="#8a5a2b"/>`).join("")}
+    <g ${S}><rect x="220" y="160" width="100" height="70" rx="8" fill="#ff4b4b"/><rect x="290" y="120" width="60" height="110" rx="8" fill="#ff4b4b"/><rect x="300" y="132" width="40" height="34" rx="6" fill="#bfe8ff"/><rect x="238" y="130" width="20" height="32" fill="#4b4368"/><path d="M232 130h36" stroke-width="6"/><path d="M350 200h26l-8 30h-18z" fill="#ffd23f"/>
+    <rect x="80" y="170" width="120" height="60" rx="8" fill="#3d8bff"/><rect x="96" y="182" width="36" height="26" rx="5" fill="#bfe8ff"/><rect x="146" y="182" width="36" height="26" rx="5" fill="#bfe8ff"/><path d="M200 214h20" stroke-width="6"/>
+    ${[110, 170, 250, 300, 336].map(x => `<circle cx="${x}" cy="236" r="16" fill="#4b4368"/><circle cx="${x}" cy="236" r="5" fill="#ddd" stroke="none"/>`).join("")}</g>
+    <circle cx="248" cy="104" r="14" fill="#fff" opacity=".9"/><circle cx="226" cy="80" r="18" fill="#fff" opacity=".8"/><circle cx="196" cy="54" r="22" fill="#fff" opacity=".7"/>` },
+  { name: "Beach day", svg: () => `${grad("g7", "#7fd6ff", "#e6f9ff")}${place("sun", 290, 14, 90)}${place("cloud", 40, 30, 60)}
+    <rect y="150" width="400" height="80" fill="#2f8cff"/><path d="M0 150h400" ${S}/><path d="M20 176q20-8 40 0M120 196q20-8 40 0M250 172q20-8 40 0M330 200q20-8 40 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    ${place("boat", 190, 70, 100, "#ff4b4b")}
+    <path d="M0 220Q200 196 400 220V300H0z" fill="#f5d48a" ${S}/>
+    ${place("umbrella", 40, 150, 120, "#ff7ac8")}${place("ball", 280, 224, 60, "#ffd23f")}${place("crown", 200, 250, 36, "#ff8a3d")}` },
+  { name: "Happy farm", svg: () => `${grad("g8", "#a9e6ff", "#f4fdff")}${place("sun", 30, 14, 70)}${place("cloud", 280, 20, 60)}
+    <path d="M0 190Q200 150 400 190V300H0z" fill="#8bd86a" ${S}/>
+    <g ${S}><path d="M200 210V120l50-40 50 40v90z" fill="#e0443e"/><path d="M190 124l60-52 60 52" fill="none" stroke="#fff" stroke-width="8"/><rect x="230" y="150" width="40" height="60" fill="#fff"/><path d="M230 150l40 60M270 150l-40 60" stroke="#e0443e" stroke-width="5"/><rect x="238" y="100" width="24" height="22" fill="#fff6b0"/></g>
+    ${place("tree", 90, 110, 110)}
+    <g stroke="#a0612f" stroke-width="7" stroke-linecap="round"><path d="M0 236h400M0 258h400"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${i * 40 + 10} 226v44"/>`).join("")}</g>
+    ${place("duck", 320, 196, 70)}${place("carrot", 40, 240, 44)}${place("carrot", 70, 236, 40)}${place("cat", 160, 220, 60)}` },
+  { name: "Balloon ride", svg: () => `${grad("g9", "#ffd1a6", "#ffeedd")}
+    <path d="M0 230L80 140l60 60 70-100 90 110 40-30 60 60V300H0z" fill="#a77bff" ${S}/><path d="M210 100l-24 30 12-2 12 12 12-12 12 2z" fill="#fff"/>
+    <path d="M0 260Q200 230 400 260V300H0z" fill="#6fcf5e" ${S}/>
+    ${[[40, 30, 110, "#ff4b6e"], [180, 10, 80, "#3d8bff"], [290, 70, 90, "#ffd23f"]].map(([x, y, s, c]) => `${place("balloon", x, y, s, c)}<rect x="${x + s * .42}" y="${y + s * 1.02}" width="${s * .16}" height="${s * .14}" rx="3" fill="#a0612f" ${S3}/>`).join("")}
+    ${place("bird", 140, 150, 40, "#3db0ff")}${place("bird", 250, 170, 30, "#ff8a3d")}` },
+  { name: "Volcano valley", svg: () => `${grad("g10", "#ffcf6b", "#ff8a6b")}
+    <path d="M130 200l60-120h40l60 120z" fill="#7a4a3a" ${S}/><path d="M190 80q-10-30 10-40 0 20 10 10 0 20 20 30z" fill="#ff4b2b" ${S3}/><path d="M196 82l-10 40 14-10 6 26 8-30 10 10-6-36z" fill="#ff8a2b" ${S3}/>
+    <circle cx="180" cy="30" r="16" fill="#9a8a8a" opacity=".7"/><circle cx="214" cy="16" r="12" fill="#9a8a8a" opacity=".6"/>
+    <path d="M0 210Q200 180 400 210V300H0z" fill="#5cbf4a" ${S}/>
+    <g ${S}><path d="M60 230q4-70 10-100" fill="none" stroke="#a0612f" stroke-width="10"/><path d="M70 130q-30-10-46 10 24-4 46-10zM70 130q30-14 50 4-26 0-50-4zM70 130q-14-26 6-40 0 24-6 40zM70 130q20-20 40-12-20 6-40 12z" fill="#2fa85a"/></g>
+    <g ${S}><path d="M350 240q4-60 8-86" fill="none" stroke="#a0612f" stroke-width="9"/><path d="M358 154q-26-8-40 8 20-4 40-8zM358 154q26-12 42 4-22 0-42-4zM358 154q-10-22 6-34 0 20-6 34z" fill="#2fa85a"/></g>
+    ${place("dino", 150, 170, 130, "#66d17a")}${place("leaf", 20, 236, 40)}${place("leaf", 300, 244, 36, "#2fa85a")}` },
+  { name: "Up in the sky", svg: () => `${grad("g11", "#5cc8ff", "#d9f4ff")}${place("cloud", 20, 160, 90)}${place("cloud", 290, 30, 80)}${place("sun", 30, 20, 60)}
+    <g fill="#8a9bc9" ${S3}><rect x="0" y="240" width="40" height="60"/><rect x="40" y="210" width="40" height="90"/><rect x="80" y="250" width="40" height="50"/><rect x="250" y="230" width="44" height="70"/><rect x="294" y="200" width="36" height="100"/><rect x="330" y="246" width="70" height="54"/></g>
+    <g fill="#fff6b0">${[[48, 222], [62, 222], [48, 240], [62, 240], [302, 214], [316, 214], [302, 232], [316, 232], [260, 244], [276, 244]].map(([x, y]) => `<rect x="${x}" y="${y}" width="8" height="10"/>`).join("")}</g>
+    <g transform="rotate(-10 200 130)" ${S}><path d="M190 120l-40-70h30l60 70z" fill="#ff4b4b"/><path d="M80 130q0-20 30-20h170q40 0 50 20-10 20-50 20H110q-30 0-30-20z" fill="#fff"/><path d="M90 116l-20-40h26l30 36z" fill="#ff4b4b"/><path d="M190 140l-30 60h30l50-60z" fill="#e0443e"/><path d="M318 122q14 2 20 8h-22z" fill="#5cc8ff"/>${[150, 180, 210, 240, 270].map(x => `<circle cx="${x}" cy="128" r="7" fill="#5cc8ff"/>`).join("")}</g>` },
+  { name: "Party time", svg: () => `${grad("g12", "#ffe3f3", "#fff6d6")}
+    <path d="M0 20q100 40 200 0t200 0" fill="none" ${S3}/>${Array.from({ length: 9 }, (_, i) => { const x = 20 + i * 45, y = 20 + Math.sin(i * 1.1) * 8 + (i % 2 ? 14 : 10); return `<path d="M${x - 14} ${y - 8}h28l-14 26z" fill="${["#ff4b6e", "#ffd23f", "#3d8bff", "#2fd16b", "#a77bff"][i % 5]}" ${S3}/>`; }).join("")}
+    ${place("balloon", 10, 60, 100, "#3d8bff")}${place("balloon", 300, 50, 90, "#2fd16b")}
+    <rect y="230" width="400" height="70" fill="#ff9ccf" ${S}/><path d="M0 230q25 20 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0" fill="#fff" ${S3}/>
+    ${place("cupcake", 120, 120, 110)}${place("present", 230, 150, 90, "#a77bff")}${place("icecream", 330, 150, 70)}${place("star", 210, 70, 50)}` }
+];
+const picUrl = (() => { const cache = {}; return i => cache[i] || (cache[i] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg(PICS[i].svg(), "0 0 400 300", 'width="400" height="300"'))); })();
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   CORE: saving, sound, voice, screens, the win card and confetti.
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const lite = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+if (lite) document.documentElement.classList.add("lite");
+const DPR = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* seeded random, so "Level 7" is always the same puzzle */
+function RNG(seed) {
+  let a = (seed >>> 0) || 1;
+  const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  f.int = n => Math.floor(f() * n);
+  f.pick = arr => arr[f.int(arr.length)];
+  f.shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = f.int(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+  return f;
+}
+
+/* ---------- progress (saved in this browser) ---------- */
+const KEY = "puzzle-park-v1";
+const SAVE = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {} return Object.assign({ done: {}, mute: false }, s); })();
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
+const doneList = id => (SAVE.done[id] = SAVE.done[id] || []);
+const isDone = (id, lv) => doneList(id).includes(lv);
+const starsOf = id => doneList(id).length;
+const totalStars = () => Object.values(SAVE.done).reduce((a, l) => a + l.length, 0);
+
+/* ---------- sound (made on the fly, no files) ---------- */
+let AC = null;
+function ac() {
+  if (SAVE.mute) return null;
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(f, d = .12, type = "sine", vol = .15, at = 0, slide = 0) {
+  const a = ac(); if (!a) return;
+  const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .03);
+}
+const SFX = {
+  tap() { tone(660, .07, "triangle", .12); },
+  step() { tone(500 + Math.random() * 90, .05, "triangle", .06); },
+  pop(n = 0) { tone(440 * Math.pow(1.06, n % 24), .12, "sine", .18, 0, 300); },
+  snap() { tone(880, .05, "square", .05); tone(1320, .1, "triangle", .1, .04); },
+  good() { [660, 880, 1100].forEach((f, i) => tone(f, .14, "triangle", .13, i * .07)); },
+  bad() { tone(240, .2, "sawtooth", .05, 0, -90); },
+  flip() { tone(420, .06, "triangle", .08, 0, 220); },
+  coin() { tone(988, .07, "square", .05); tone(1319, .22, "square", .05, .07); },
+  slide() { tone(300, .08, "sine", .1, 0, 140); },
+  win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .22, "triangle", .14, i * .11)); }
+};
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+/* ---------- Pip's voice (the device's own text-to-speech, works offline on Android) ---------- */
+let VOICE = null, lastSaid = "";
+const hasTTS = "speechSynthesis" in window;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  VOICE = vs.find(v => /en[-_]US/i.test(v.lang) && v.localService) || vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if (hasTTS) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text) {
+  if (SAVE.mute || !hasTTS) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (VOICE) u.voice = VOICE;
+    u.lang = VOICE ? VOICE.lang : "en-US"; u.rate = .95; u.pitch = 1.25;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+/* say = Pip talks with a speech bubble (and this is what the speaker button repeats) */
+function say(text) { lastSaid = text; tip(text); speak(text); }
+let tipT;
+function tip(text) {
+  const t = $("#tip"); t.querySelector(".say").textContent = text; t.classList.add("on");
+  clearTimeout(tipT); tipT = setTimeout(() => t.classList.remove("on"), 2800);
+}
+const hideTip = () => { clearTimeout(tipT); $("#tip").classList.remove("on"); };
+const LETTER_SAY = { A: "ay", B: "bee", C: "see", D: "dee", E: "ee", F: "eff", G: "jee", H: "aitch", I: "eye", J: "jay", K: "kay", L: "el", M: "em", N: "en", O: "oh", P: "pee", Q: "cue", R: "are", S: "ess", T: "tee", U: "you", V: "vee", W: "double you", X: "ex", Y: "why", Z: "zee" };
+const PRAISE = ["Great job!", "You did it!", "Awesome!", "Super smart!", "Wow, amazing!", "Hooray!", "Puzzle pro!", "Fantastic!", "You're a star!"];
+
+/* ---------- helpers for the activities ---------- */
+function imgOf(svgText) { const i = new Image(); i.decoding = "async"; i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgText); return i; }
+const imgReady = i => i.complete && i.naturalWidth ? Promise.resolve(i) : new Promise(r => { i.onload = () => r(i); i.onerror = () => r(i); });
+function makeCanvas(stage) {
+  const c = el("canvas", "cv"); stage.appendChild(c);
+  const ctx = c.getContext("2d");
+  const fit = () => { const r = stage.getBoundingClientRect(); c.width = Math.max(1, Math.round(r.width * DPR)); c.height = Math.max(1, Math.round(r.height * DPR)); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); return { w: r.width, h: r.height }; };
+  return { c, ctx, fit };
+}
+const ptIn = (e, node) => { const r = node.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function svgPt(svgEl, e) { const p = svgEl.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const m = svgEl.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+/* ---------- screens ---------- */
+const ACTS = [];
+let CUR = null, LV = 1, RUN = null, winning = false, idleT = null;
+const stage = $("#stage");
+function show(id) { ["home", "levels", "play"].forEach(s => $("#" + s).classList.toggle("on", s === id)); }
+function stopRun() {
+  if (RUN && RUN.destroy) try { RUN.destroy(); } catch (e) {}
+  RUN = null; winning = false; clearTimeout(idleT); $("#hintBtn").classList.remove("glow");
+  stage.innerHTML = ""; $("#prog").innerHTML = "";
+}
+
+function buildHome() {
+  $("#homePip").innerHTML = PIP;
+  $("#totalStars").innerHTML = ICON.star + "<span>" + totalStars() + "</span>";
+  $("#muteBtn").innerHTML = SAVE.mute ? ICON.mute : ICON.speak;
+  $("#grid").innerHTML = ACTS.map((a, i) => `<button class="act" data-i="${i}" style="--c:${a.color};--d:${a.dark}" aria-label="${a.name}"><div class="ic">${ACT_ICON[a.id]}</div><div class="nm">${a.name}</div><div class="st">${ICON.star}${starsOf(a.id)}/${a.levels}</div></button>`).join("");
+}
+$("#grid").addEventListener("click", e => {
+  const b = e.target.closest(".act"); if (!b) return;
+  SFX.tap(); b.classList.add("wake");
+  setTimeout(() => { b.classList.remove("wake"); openLevels(ACTS[+b.dataset.i]); }, 160);
+});
+$("#homePip").addEventListener("click", () => { SFX.pop(4); say("Hi! I'm Pip. Pick a puzzle!"); const p = $("#homePip"); p.style.animation = "none"; p.offsetWidth; p.style.animation = "hop .3s 2 alternate"; setTimeout(() => p.style.animation = "", 700); });
+$("#muteBtn").addEventListener("click", () => {
+  SAVE.mute = !SAVE.mute; persist(); if (SAVE.mute && hasTTS) speechSynthesis.cancel();
+  $("#muteBtn").innerHTML = SAVE.mute ? ICON.mute : ICON.speak; SFX.tap();
+});
+
+const chip = a => `<span class="chip" style="--c:${a.color};--d:${a.dark}">${ACT_ICON[a.id]}</span>`;
+const unlockedTo = a => { const d = doneList(a.id); return Math.min(a.levels, (d.length ? Math.max(...d) : 0) + 3); };
+const nextLevel = a => { const top = unlockedTo(a); for (let i = 1; i <= top; i++) if (!isDone(a.id, i)) return i; return Math.min(a.levels, top); };
+function openLevels(a, quiet) {
+  stopRun(); CUR = a; show("levels");
+  $("#levels").style.setProperty("--c", a.color); $("#levels").style.setProperty("--d", a.dark);
+  $("#lvTitle").innerHTML = chip(a) + `<b>${a.name}</b>`;
+  const top = unlockedTo(a), nx = nextLevel(a);
+  $("#lvgrid").innerHTML = Array.from({ length: a.levels }, (_, i) => {
+    const n = i + 1, cls = isDone(a.id, n) ? "done" : n > top ? "lock" : n === nx ? "next" : "";
+    return `<button class="lv ${cls}" data-n="${n}" aria-label="Level ${n}">${n}</button>`;
+  }).join("");
+  const nb = $("#lvgrid .next") || $("#lvgrid .lv:not(.done):not(.lock)");
+  if (nb) setTimeout(() => nb.scrollIntoView({ block: "center" }), 30);
+  if (!quiet) say(a.say);
+}
+$("#lvgrid").addEventListener("click", e => {
+  const b = e.target.closest(".lv"); if (!b) return;
+  if (b.classList.contains("lock")) { SFX.bad(); say("Finish the levels before this one first!"); return; }
+  SFX.tap(); startLevel(+b.dataset.n);
+});
+$("#lvBack").addEventListener("click", () => { SFX.tap(); hideTip(); buildHome(); show("home"); });
+$("#lvSay").addEventListener("click", () => say(CUR.say));
+
+function startLevel(lv) {
+  stopRun(); LV = lv; winning = false; show("play"); hideTip();
+  $("#play").style.setProperty("--c", CUR.color); $("#play").style.setProperty("--d", CUR.dark);
+  $("#plTitle").innerHTML = chip(CUR) + `<b>Level ${lv}</b>`;
+  // wait one frame so the stage has its size
+  requestAnimationFrame(() => { RUN = CUR.start(stage, lv, API) || {}; window.PP_RUN = RUN; bumpIdle(); });
+}
+$("#plBack").addEventListener("click", () => { SFX.tap(); openLevels(CUR, true); });
+$("#plSay").addEventListener("click", () => { if (lastSaid) say(lastSaid); });
+$("#hintBtn").addEventListener("click", () => { SFX.tap(); $("#hintBtn").classList.remove("glow"); if (RUN && RUN.hint) RUN.hint(); bumpIdle(); });
+function bumpIdle() { clearTimeout(idleT); $("#hintBtn").classList.remove("glow"); idleT = setTimeout(() => $("#hintBtn").classList.add("glow"), 25000); }
+
+const API = {
+  say, speak, tip,
+  progress: bumpIdle,
+  prog(html) { $("#prog").innerHTML = html; },
+  dots(n, got) { $("#prog").innerHTML = Array.from({ length: n }, (_, i) => `<span class="pd ${i < got ? "on" : ""}"></span>`).join(""); },
+  win(delay = 500) {
+    if (winning) return; winning = true; clearTimeout(idleT);
+    const d = doneList(CUR.id); if (!d.includes(LV)) { d.push(LV); persist(); }
+    setTimeout(() => {
+      if (!winning) return;
+      SFX.win(); buzz([30, 50, 30]); confetti();
+      $("#winPip").innerHTML = PIP; $("#winStar").innerHTML = ICON.star;
+      const p = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      $("#winTxt").textContent = p; $("#winNext").style.display = LV < CUR.levels ? "" : "none";
+      $("#win").classList.add("on"); hideTip(); speak(p);
+    }, delay);
+  }
+};
+$("#winAgain").innerHTML = ICON.again; $("#winLevels").innerHTML = ICON.levels; $("#winNext").innerHTML = ICON.next;
+$("#winAgain").addEventListener("click", () => { $("#win").classList.remove("on"); SFX.tap(); startLevel(LV); });
+$("#winLevels").addEventListener("click", () => { $("#win").classList.remove("on"); SFX.tap(); openLevels(CUR, true); });
+$("#winNext").addEventListener("click", () => { $("#win").classList.remove("on"); SFX.tap(); startLevel(Math.min(CUR.levels, LV + 1)); });
+
+/* resize: activities that can re-lay themselves out do; others restart the level */
+let rzT;
+addEventListener("resize", () => {
+  clearTimeout(rzT);
+  rzT = setTimeout(() => { if (!RUN || winning) return; if (RUN.resize) RUN.resize(); else startLevel(LV); }, 250);
+});
+
+/* ---------- confetti ---------- */
+function confetti(n = lite ? 45 : 110) {
+  const c = $("#fx"), ctx = c.getContext("2d"), W = innerWidth, H = innerHeight;
+  c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const cols = ["#ff4b6e", "#ffd23f", "#3d8bff", "#2fd16b", "#a77bff", "#ff8a3d"];
+  const P = Array.from({ length: n }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 16, vy: -8 - Math.random() * 12, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * 6)], s: 7 + Math.random() * 7 }));
+  const t0 = performance.now();
+  (function f(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of P) { p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); }
+    if (t - t0 < 2600) requestAnimationFrame(f); else ctx.clearRect(0, 0, W, H);
+  })(t0);
+}
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   1. MAZES: drag Pip through a maze to the goal. Bigger every level;
+      from level 7 there are treats to collect before the goal opens.
+   ===================================================================== */
+const NEST = svg(`<ellipse cx="50" cy="66" rx="42" ry="20" fill="#b07a3c" ${S}/><path d="M14 62q36 16 72 0M18 72q32 12 64 0" fill="none" ${S3} opacity=".5"/><ellipse cx="38" cy="54" rx="11" ry="14" fill="#fff8e6" ${S3}/><ellipse cx="62" cy="54" rx="11" ry="14" fill="#cdf3ff" ${S3}/><ellipse cx="50" cy="48" rx="11" ry="14" fill="#ffe0f0" ${S3}/><path d="M44 44l4 4 4-4 4 4" fill="none" stroke="#ff7ac8" stroke-width="2.5"/>`);
+const CHEST = svg(`<path d="M12 44q0-26 38-26t38 26z" fill="#c98a4a" ${S}/><rect x="12" y="44" width="76" height="42" rx="5" fill="#a0612f" ${S}/><path d="M12 56h76" ${S3}/><rect x="42" y="48" width="16" height="18" rx="3" fill="#ffd23f" ${S3}/><circle cx="30" cy="30" r="4" fill="#ffd23f"/><circle cx="66" cy="26" r="4" fill="#ffd23f"/>`);
+const LOCK = svg(`<rect x="22" y="44" width="56" height="44" rx="10" fill="#ffd23f" ${S}/><path d="M34 46V34a16 16 0 0132 0v12" fill="none" stroke="${K}" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="64" r="6" fill="${K}"/>`);
+const MAZE_THEMES = [
+  { floor: "#fffbe8", wall: "#3fae5c", shade: "#22783a", trail: "#ff9f3d", goal: NEST, goalName: "the nest", item: "apple", items: "apples", edge: "#d9f7c9" },
+  { floor: "#f6faff", wall: "#5ca8ff", shade: "#2f6fc0", trail: "#ff4b6e", goal: objSvg("present"), goalName: "the present", item: "star", items: "stars", edge: "#e3f0ff" },
+  { floor: "#e6f7ff", wall: "#ff7a8a", shade: "#c24a5c", trail: "#ffb21f", goal: CHEST, goalName: "the treasure", item: "fish", items: "fish", edge: "#c9ecff" },
+  { floor: "#2b2160", wall: "#b08cff", shade: "#6b45d6", trail: "#ffd23f", goal: objSvg("rocket"), goalName: "the rocket", item: "star", items: "stars", edge: "#3c2f80" }
+];
+ACTS.push({
+  id: "maze", name: "Mazes", color: "#33b5ff", dark: "#1f7fc0", levels: 30,
+  say: "Mazes! Help Pip find the way.",
+  start(stage, lv, api) {
+    const th = MAZE_THEMES[(lv - 1) % 4];
+    const { c, ctx, fit } = makeCanvas(stage);
+    let size = fit();
+    // the short side gets n cells, the long side matches the screen shape
+    const n = Math.min(11, 3 + Math.floor((lv - 1) * .3));
+    const land = size.w >= size.h;
+    const long = clamp(Math.round(n * (land ? size.w / size.h : size.h / size.w)), n, 20);
+    const C = land ? long : n, Rw = land ? n : long, N = C * Rw;
+    const R = RNG(lv * 7919 + C * 31 + Rw);
+    // carve: N=1 E=2 S=4 W=8
+    const open = new Uint8Array(N), seen = new Uint8Array(N);
+    const DIRS = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]];
+    const stack = [0]; seen[0] = 1;
+    while (stack.length) {
+      const i = stack[stack.length - 1], x = i % C, y = (i / C) | 0;
+      const opts = DIRS.filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < C && ny < Rw && !seen[ny * C + nx]; });
+      if (!opts.length) { stack.pop(); continue; }
+      const [dx, dy, b, ob] = R.pick(opts), j = (y + dy) * C + x + dx;
+      open[i] |= b; open[j] |= ob; seen[j] = 1; stack.push(j);
+    }
+    // small mazes for little hands: knock out a few extra walls so there's more than one way
+    if (lv <= 12) for (let k = 0; k < Math.floor(N / 10); k++) {
+      const i = R.int(N), x = i % C, y = (i / C) | 0, d = R.pick(DIRS), nx = x + d[0], ny = y + d[1];
+      if (nx >= 0 && ny >= 0 && nx < C && ny < Rw) { open[i] |= d[2]; open[ny * C + nx] |= d[3]; }
+    }
+    const nbrs = i => { const x = i % C, y = (i / C) | 0, o = []; for (const [dx, dy, b] of DIRS) if (open[i] & b) o.push((y + dy) * C + x + dx); return o; };
+    function bfs(from) { const dist = new Int32Array(N).fill(-1), prev = new Int32Array(N).fill(-1), q = [from]; dist[from] = 0; for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of nbrs(i)) if (dist[j] < 0) { dist[j] = dist[i] + 1; prev[j] = i; q.push(j); } } return { dist, prev }; }
+    const pathTo = (from, to) => { const { prev } = bfs(from); const p = []; for (let i = to; i !== from && i >= 0; i = prev[i]) p.unshift(i); return p; };
+    const start = 0, d0 = bfs(start).dist;
+    let goal = 0; for (let i = 0; i < N; i++) if (d0[i] > d0[goal]) goal = i;
+    // treats in dead ends
+    const items = new Set();
+    if (lv >= 7) {
+      const want = Math.min(1 + Math.floor((lv - 7) / 5), 4);
+      const ends = []; for (let i = 0; i < N; i++) if (i !== start && i !== goal && nbrs(i).length === 1) ends.push(i);
+      R.shuffle(ends).slice(0, want).forEach(i => items.add(i));
+    }
+    const total = items.size;
+    const pipImg = imgOf(PIP), goalImg = imgOf(th.goal), itemImg = imgOf(objSvg(th.item)), lockImg = imgOf(LOCK);
+    let cs, ox, oy, base = document.createElement("canvas");
+    let cur = start, trail = [start], queue = [], px = 0, py = 0, moving = false, hop = 0, hintPath = null, hintT = 0, nagT = 0, done = false;
+    const cx = i => ox + (i % C + .5) * cs, cy = i => oy + (((i / C) | 0) + .5) * cs;
+    function layout() {
+      size = fit();
+      cs = Math.floor(Math.min((size.w - 8) / C, (size.h - 8) / Rw));
+      ox = Math.round((size.w - cs * C) / 2); oy = Math.round((size.h - cs * Rw) / 2);
+      base.width = c.width; base.height = c.height;
+      const b = base.getContext("2d"); b.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const pad = Math.max(6, cs * .18);
+      rr(b, ox - pad, oy - pad, cs * C + pad * 2, cs * Rw + pad * 2, pad * 1.6); b.fillStyle = th.edge; b.fill();
+      b.lineWidth = 4; b.strokeStyle = K; b.stroke();
+      b.fillStyle = th.floor; b.fillRect(ox, oy, cs * C, cs * Rw);
+      const lw = Math.max(4, Math.round(cs * .2));
+      b.beginPath();
+      for (let i = 0; i < N; i++) {
+        const x = ox + (i % C) * cs, y = oy + ((i / C) | 0) * cs;
+        if (!(open[i] & 1)) { b.moveTo(x, y); b.lineTo(x + cs, y); }
+        if (!(open[i] & 8)) { b.moveTo(x, y); b.lineTo(x, y + cs); }
+        if ((i % C) === C - 1) { b.moveTo(x + cs, y); b.lineTo(x + cs, y + cs); }
+        if (((i / C) | 0) === Rw - 1) { b.moveTo(x, y + cs); b.lineTo(x + cs, y + cs); }
+      }
+      b.lineCap = "round"; b.lineJoin = "round"; b.lineWidth = lw;
+      b.save(); b.translate(0, Math.max(2, lw * .3)); b.strokeStyle = th.shade; b.stroke(); b.restore();
+      b.strokeStyle = th.wall; b.stroke();
+      px = cx(cur); py = cy(cur);
+      draw();
+    }
+    function draw() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(base, 0, 0);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      // trail
+      if (trail.length > 1) {
+        ctx.beginPath(); ctx.moveTo(cx(trail[0]), cy(trail[0]));
+        for (let k = 1; k < trail.length; k++) ctx.lineTo(cx(trail[k]), cy(trail[k]));
+        if (moving) ctx.lineTo(px, py);
+        ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = cs * .26; ctx.strokeStyle = th.trail; ctx.globalAlpha = .75; ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      // hint sparkles
+      if (hintPath && performance.now() < hintT) {
+        const a = .5 + .5 * Math.sin(performance.now() / 120);
+        ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = K; ctx.lineWidth = 2;
+        hintPath.forEach((i, k) => { ctx.globalAlpha = a * (1 - k / (hintPath.length + 2)); ctx.beginPath(); ctx.arc(cx(i), cy(i), cs * .14, 0, 7); ctx.fill(); ctx.stroke(); });
+        ctx.globalAlpha = 1;
+      }
+      const s = cs * .86;
+      for (const i of items) if (itemImg.complete) ctx.drawImage(itemImg, cx(i) - s * .36, cy(i) - s * .36, s * .72, s * .72);
+      if (goalImg.complete) { ctx.globalAlpha = items.size ? .55 : 1; ctx.drawImage(goalImg, cx(goal) - s / 2, cy(goal) - s / 2, s, s); ctx.globalAlpha = 1; }
+      if (items.size && lockImg.complete) ctx.drawImage(lockImg, cx(goal) + s * .05, cy(goal) - s * .05, s * .45, s * .45);
+      const ps = cs * 1.02, bounce = Math.sin(hop * Math.PI) * cs * .16;
+      if (pipImg.complete) ctx.drawImage(pipImg, px - ps / 2, py - ps / 2 - bounce - cs * .04, ps, ps);
+    }
+    let raf = 0;
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    let stepFrom = null, stepT = 0, last = 0;
+    function tick(t) {
+      raf = 0;
+      const dt = Math.min(50, t - (last || t)); last = t;
+      if (!stepFrom && queue.length) { stepFrom = { x: px, y: py, to: queue.shift() }; stepT = 0; moving = true; }
+      if (stepFrom) {
+        stepT += dt / (queue.length > 2 ? 55 : 95);
+        const k = Math.min(1, stepT), e = k * (2 - k);
+        px = stepFrom.x + (cx(stepFrom.to) - stepFrom.x) * e; py = stepFrom.y + (cy(stepFrom.to) - stepFrom.y) * e; hop = k;
+        if (k >= 1) { arrive(stepFrom.to); stepFrom = null; hop = 0; if (!queue.length) moving = false; }
+      }
+      draw();
+      if (stepFrom || queue.length || (hintPath && t < hintT)) kick(); else last = 0;
+    }
+    function arrive(i) {
+      cur = i;
+      if (trail.length > 1 && trail[trail.length - 2] === i) trail.pop(); else trail.push(i);
+      SFX.step();
+      if (items.has(i)) { items.delete(i); SFX.coin(); buzz(15); showProg(); api.progress(); if (!items.size) api.say(`Got them all! Now go to ${th.goalName}!`); }
+      if (i === goal) {
+        if (items.size) { if (performance.now() > nagT) { nagT = performance.now() + 4000; SFX.bad(); api.say(`Find all the ${th.items} first!`); } }
+        else if (!done) { done = true; queue = []; SFX.good(); api.win(700); }
+      }
+    }
+    function showProg() { if (total) api.prog(`<div class="txt">${objSvg(th.item)}<span>${total - items.size}/${total}</span></div>`); }
+    const cellAt = p => { const x = Math.floor((p.x - ox) / cs), y = Math.floor((p.y - oy) / cs); return x < 0 || y < 0 || x >= C || y >= Rw ? -1 : y * C + x; };
+    let drag = false, lastQ = start;
+    function aim(p) {
+      if (done) return;
+      const t = cellAt(p); const from = queue.length ? queue[queue.length - 1] : (stepFrom ? stepFrom.to : cur);
+      if (t < 0 || t === from) return;
+      const { dist } = bfs(from);
+      if (dist[t] < 0 || dist[t] > 6) return;
+      queue.push(...pathTo(from, t)); hintPath = null; api.progress(); kick();
+    }
+    c.addEventListener("pointerdown", e => { e.preventDefault(); hideTip(); drag = true; try { c.setPointerCapture(e.pointerId); } catch (_) {} aim(ptIn(e, c)); });
+    c.addEventListener("pointermove", e => { if (drag) aim(ptIn(e, c)); });
+    const up = () => { drag = false; };
+    c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+    const key = e => {
+      const m = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key]; if (m == null || done) return;
+      e.preventDefault(); const from = queue.length ? queue[queue.length - 1] : cur, d = DIRS[m];
+      if (open[from] & d[2]) { queue.push(from + d[0] + d[1] * C); kick(); }
+    };
+    addEventListener("keydown", key);
+    Promise.all([pipImg, goalImg, itemImg, lockImg].map(imgReady)).then(draw);
+    layout(); showProg();
+    api.say(total ? `Collect all the ${th.items}, then take Pip to ${th.goalName}!` : `Drag Pip to ${th.goalName}!`);
+    return {
+      resize: layout,
+      _test: () => { const order = [...items, goal]; let at = cur, q2 = []; for (const t of order) { q2.push(...pathTo(at, t)); at = t; } queue.push(...q2); kick(); },
+      hint() { const tgt = items.size ? [...items].sort((a, b) => bfs(cur).dist[a] - bfs(cur).dist[b])[0] : goal; hintPath = pathTo(cur, tgt).slice(0, 10); hintT = performance.now() + 2600; kick(); },
+      destroy() { cancelAnimationFrame(raf); removeEventListener("keydown", key); }
+    };
+  }
+});
+
+/* =====================================================================
+   2. JIGSAW: real jigsaw-shaped pieces of Pip's pictures, 4 up to 20 pieces.
+   ===================================================================== */
+const picHiImg = (() => { const cache = {}; return i => cache[i] || (cache[i] = imgOf(svg(PICS[i].svg(), "0 0 400 300", 'width="1200" height="900"'))); })();
+function edgeTo(p, x1, y1, x2, y2, s, t) {
+  if (!s) { p.lineTo(x2, y2); return; }
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = uy * s, ny = -ux * s;
+  const P = (a, b) => [x1 + ux * len * a + nx * t * b, y1 + uy * len * a + ny * t * b];
+  p.lineTo(...P(.36, 0));
+  p.bezierCurveTo(...P(.44, .05), ...P(.3, 1.05), ...P(.5, 1.05));
+  p.bezierCurveTo(...P(.7, 1.05), ...P(.56, .05), ...P(.64, 0));
+  p.lineTo(x2, y2);
+}
+function piecePath(p, x, y, w, h, e, t) { p.moveTo(x, y); edgeTo(p, x, y, x + w, y, e[0], t); edgeTo(p, x + w, y, x + w, y + h, e[1], t); edgeTo(p, x + w, y + h, x, y + h, e[2], t); edgeTo(p, x, y + h, x, y, e[3], t); p.closePath(); }
+ACTS.push({
+  id: "jigsaw", name: "Jigsaw", color: "#ff6b8b", dark: "#c93f5e", levels: 24,
+  say: "Jigsaw puzzles! Drag the pieces to build the picture.",
+  start(stage, lv, api) {
+    const GRIDS = [[2, 2], [3, 2], [3, 3], [4, 3], [4, 4], [5, 4]];
+    const [gc, gr] = GRIDS[Math.min(5, Math.floor((lv - 1) / 4))];
+    const pi = (lv - 1) % PICS.length, R = RNG(lv * 131 + 7);
+    const { c, ctx, fit } = makeCanvas(stage);
+    const img = picHiImg(pi);
+    // tab directions: +1 sticks out, -1 goes in (shared by neighbours so they fit)
+    const H = [], V = [];
+    for (let r = 0; r < gr; r++) { H[r] = []; V[r] = []; for (let q = 0; q < gc; q++) { H[r][q] = R() < .5 ? 1 : -1; V[r][q] = R() < .5 ? 1 : -1; } }
+    const pieces = [];
+    for (let r = 0; r < gr; r++) for (let q = 0; q < gc; q++) pieces.push({
+      r, q, placed: false, x: 0, y: 0,
+      e: [r === 0 ? 0 : -H[r - 1][q], q === gc - 1 ? 0 : V[r][q], r === gr - 1 ? 0 : H[r][q], q === 0 ? 0 : -V[r][q - 1]]
+    });
+    let W, Hh, bx, by, bw, bh, pw, ph, tab, pad, pic = null, ready = false, drag = null, done = false, fly = null;
+    function layout() {
+      ({ w: W, h: Hh } = fit());
+      const land = W > Hh * 1.1;
+      if (land) { bw = Math.min(W * .58, Hh * .94 * 4 / 3); bh = bw * .75; bx = (W - bw) / 2; by = (Hh - bh) / 2; }
+      else { bw = Math.min(W * .96, Hh * .56 * 4 / 3); bh = bw * .75; bx = (W - bw) / 2; by = 6; }
+      pw = bw / gc; ph = bh / gr; tab = Math.min(pw, ph) * .2; pad = tab * 1.2;
+      if (!img.naturalWidth) return;
+      pic = document.createElement("canvas"); pic.width = Math.round(bw * DPR); pic.height = Math.round(bh * DPR);
+      pic.getContext("2d").drawImage(img, 0, 0, pic.width, pic.height);
+      const bwStroke = Math.max(1.5, Math.min(pw, ph) * .025);
+      for (const p of pieces) {
+        const cv = p.cv || (p.cv = document.createElement("canvas"));
+        cv.width = Math.round((pw + pad * 2) * DPR); cv.height = Math.round((ph + pad * 2) * DPR);
+        const g = cv.getContext("2d"); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        const path = new Path2D(); piecePath(path, pad, pad, pw, ph, p.e, tab);
+        g.save(); g.clip(path); g.drawImage(pic, pad - p.q * pw, pad - p.r * ph, bw, bh); g.restore();
+        g.lineWidth = bwStroke * 2.2; g.strokeStyle = "rgba(255,255,255,.85)"; g.stroke(path);
+        g.lineWidth = bwStroke; g.strokeStyle = "rgba(43,36,64,.75)"; g.stroke(path);
+        p.tx = bx + p.q * pw; p.ty = by + p.r * ph;
+        if (p.placed) { p.x = p.tx; p.y = p.ty; }
+      }
+      scatter(land);
+      ready = true; draw();
+    }
+    // loose pieces wait in neat trays beside (or below) the board, a little smaller
+    let tsc = 1;
+    const onBoard = p => { const x = p.x + pw / 2, y = p.y + ph / 2; return x > bx && x < bx + bw && y > by && y < by + bh; };
+    const scOf = p => onBoard(p) ? 1 : tsc;
+    function scatter(land) {
+      const free = R.shuffle(pieces.filter(p => !p.placed)), fw = pw + pad * 2, fh = ph + pad * 2, n = free.length;
+      const areas = [];
+      if (land) { const side = Math.max(40, bx - 8); areas.push([0, 0, side, Hh, Math.ceil(n / 2)], [W - side, 0, side, Hh, Math.floor(n / 2)]); }
+      else { const top = by + bh + 14; areas.push([0, top, W, Math.max(60, Hh - top), n]); }
+      let k = 0, scs = [];
+      const slots = areas.map(([ax, ay, aw, ah, m]) => {
+        let best = null;
+        for (let cols = 1; cols <= Math.max(1, m); cols++) { const rows = Math.ceil(m / cols), sc = Math.min(aw / cols / fw, ah / rows / fh); if (!best || sc > best.sc) best = { cols, rows, sc }; }
+        scs.push(best.sc); return { ax, ay, aw, ah, m, ...best };
+      });
+      tsc = clamp(Math.min(...scs) * 1.1, .42, 1);
+      for (const a of slots) for (let i = 0; i < a.m; i++) {
+        const p = free[k++], col = i % a.cols, row = Math.floor(i / a.cols);
+        const cx = a.ax + (col + .5) * a.aw / a.cols + (R() - .5) * a.aw / a.cols * .12, cy = a.ay + (row + .5) * a.ah / a.rows + (R() - .5) * a.ah / a.rows * .12;
+        p.x = cx - pw / 2; p.y = cy - ph / 2;
+      }
+    }
+    const drawPiece = (p, sc) => { ctx.save(); ctx.translate(p.x + pw / 2, p.y + ph / 2); ctx.scale(sc, sc); ctx.drawImage(p.cv, -pw / 2 - pad, -ph / 2 - pad, pw + pad * 2, ph + pad * 2); ctx.restore(); };
+    function draw() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, Hh);
+      if (!ready) return;
+      // board with a ghost of the picture
+      rr(ctx, bx - 8, by - 8, bw + 16, bh + 16, 16); ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = K; ctx.stroke();
+      ctx.globalAlpha = done ? 1 : lv <= 12 ? .3 : .18; ctx.drawImage(pic, bx, by, bw, bh); ctx.globalAlpha = 1;
+      if (done) return;
+      ctx.strokeStyle = "rgba(43,36,64,.18)"; ctx.lineWidth = 1.5;
+      for (const p of pieces) { const path = new Path2D(); piecePath(path, p.tx, p.ty, pw, ph, p.e, tab); ctx.stroke(path); }
+      for (const p of pieces) if (p.placed) ctx.drawImage(p.cv, p.x - pad, p.y - pad, pw + pad * 2, ph + pad * 2);
+      for (const p of pieces) if (!p.placed && p !== drag?.p && p !== fly?.p) drawPiece(p, scOf(p));
+      const top = drag?.p || fly?.p;
+      if (top) { ctx.save(); ctx.shadowColor = "rgba(43,36,64,.35)"; ctx.shadowOffsetY = 8; drawPiece(top, 1.06); ctx.restore(); }
+    }
+    // the most recently touched piece sits on top of the others
+    const order = () => pieces.filter(p => !p.placed);
+    function pick(pt) {
+      const list = order();
+      for (let k = list.length - 1; k >= 0; k--) { const p = list[k], sc = scOf(p); if (Math.abs(pt.x - p.x - pw / 2) < (pw / 2 + pad * .5) * sc && Math.abs(pt.y - p.y - ph / 2) < (ph / 2 + pad * .5) * sc) return p; }
+      return null;
+    }
+    function toTop(p) { const i = pieces.indexOf(p); pieces.splice(i, 1); pieces.push(p); }
+    c.addEventListener("pointerdown", e => {
+      if (!ready || done || fly) return; e.preventDefault(); hideTip();
+      const pt = ptIn(e, c), p = pick(pt); if (!p) return;
+      try { c.setPointerCapture(e.pointerId); } catch (_) {}
+      toTop(p); drag = { p, dx: pt.x - p.x - pw / 2, dy: pt.y - p.y - ph / 2, id: e.pointerId }; SFX.tap(); draw();
+    });
+    c.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const pt = ptIn(e, c); drag.p.x = clamp(pt.x - drag.dx - pw / 2, -pw * .3, W - pw * .7); drag.p.y = clamp(pt.y - drag.dy - ph / 2, -ph * .3, Hh - ph * .7); draw();
+    });
+    const drop = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const p = drag.p; drag = null;
+      if (Math.hypot(p.x - p.tx, p.y - p.ty) < Math.min(pw, ph) * .32) place(p); else draw();
+    };
+    c.addEventListener("pointerup", drop); c.addEventListener("pointercancel", drop);
+    function place(p) {
+      p.x = p.tx; p.y = p.ty; p.placed = true; pieces.splice(pieces.indexOf(p), 1); pieces.unshift(p);
+      SFX.snap(); buzz(12); api.progress();
+      const left = pieces.filter(q => !q.placed).length;
+      api.prog(`<div class="txt">${ACT_ICON.jigsaw}<span>${pieces.length - left}/${pieces.length}</span></div>`);
+      if (!left) { done = true; draw(); setTimeout(() => { SFX.good(); api.say(PICS[pi].name + "!"); }, 250); api.win(1500); }
+      else draw();
+    }
+    let flyRaf = 0;
+    function hint() {
+      if (done || fly || drag) return;
+      const p = order()[0]; if (!p) return;
+      const sx = p.x, sy = p.y, t0 = performance.now(); fly = { p };
+      (function f(t) {
+        const k = Math.min(1, (t - t0) / 650), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        p.x = sx + (p.tx - sx) * e; p.y = sy + (p.ty - sy) * e; draw();
+        if (k < 1) flyRaf = requestAnimationFrame(f); else { fly = null; place(p); }
+      })(t0);
+    }
+    imgReady(img).then(layout);
+    layout();
+    api.prog(`<div class="txt">${ACT_ICON.jigsaw}<span>0/${pieces.length}</span></div>`);
+    api.say(`Build the picture! ${pieces.length} pieces.`);
+    return { resize() { ready = false; layout(); }, hint, destroy() { cancelAnimationFrame(flyRaf); } };
+  }
+});
+
+/* =====================================================================
+   3. SLIDE PUZZLE: slide the tiles back into the picture.
+   ===================================================================== */
+ACTS.push({
+  id: "slide", name: "Slide It", color: "#a77bff", dark: "#7146d6", levels: 18,
+  say: "Slide puzzles! Tap a tile next to the empty space to slide it.",
+  start(stage, lv, api) {
+    const [gc, gr] = lv <= 3 ? [2, 2] : lv <= 7 ? [3, 2] : [3, 3];
+    const moves = lv <= 3 ? 5 + lv * 2 : lv <= 7 ? 8 + lv * 2 : 14 + (lv - 8) * 5;
+    const pi = (lv * 5 + 3) % PICS.length, R = RNG(lv * 977 + 5), N = gc * gr, url = picUrl(pi);
+    const wrap = el("div", "sl"), board = el("div", "board"), ref = el("div", "ref");
+    ref.style.backgroundImage = `url("${url}")`;
+    wrap.append(board, ref); stage.appendChild(wrap);
+    // grid[cell] = tile number (tile n belongs in cell n), blank is tile N-1
+    const grid = Array.from({ length: N }, (_, i) => i);
+    let blank = N - 1; const hist = [blank];
+    const adj = i => { const x = i % gc, y = (i / gc) | 0, o = []; if (x > 0) o.push(i - 1); if (x < gc - 1) o.push(i + 1); if (y > 0) o.push(i - gc); if (y < gr - 1) o.push(i + gc); return o; };
+    function swapInto(cell) { grid[blank] = grid[cell]; grid[cell] = N - 1; blank = cell; if (hist.length > 1 && hist[hist.length - 2] === cell) hist.pop(); else hist.push(cell); }
+    const solved = () => grid.every((t, i) => t === i);
+    let prev = -1;
+    for (let k = 0; k < moves || solved(); k++) { const o = adj(blank).filter(j => j !== prev); const j = R.pick(o); prev = blank; swapInto(j); }
+    let tw, th, done = false;
+    const tiles = [];
+    for (let t = 0; t < N; t++) {
+      const d = el("div", "tile", gc * gr > 4 ? `<b>${t + 1}</b>` : ""); d.dataset.t = t;
+      d.style.backgroundImage = `url("${url}")`;
+      if (t === N - 1) { d.style.opacity = 0; d.style.pointerEvents = "none"; }
+      tiles.push(d); board.appendChild(d);
+    }
+    function layout() {
+      const r = stage.getBoundingClientRect(), land = r.width >= r.height;
+      let bw;
+      if (land) bw = Math.min(r.width * .7 - 20, (r.height - 24) * 4 / 3);
+      else bw = Math.min(r.width - 24, (r.height * .72) * 4 / 3);
+      const bh = bw * .75; tw = bw / gc; th = bh / gr;
+      board.style.width = bw + "px"; board.style.height = bh + "px";
+      const rw = land ? Math.min(r.width - bw - 60, bw * .32) : bw * .32;
+      ref.style.width = rw + "px"; ref.style.height = rw * .75 + "px";
+      tiles.forEach(d => { const t = +d.dataset.t; d.style.width = (tw - 6) + "px"; d.style.height = (th - 6) + "px"; d.style.backgroundSize = bw + "px " + bh + "px"; d.style.backgroundPosition = `${-(t % gc) * tw - 3}px ${-((t / gc) | 0) * th - 3}px`; });
+      place(true);
+    }
+    function place(instant) {
+      grid.forEach((t, cell) => { const d = tiles[t]; if (instant) d.style.transition = "none"; d.style.transform = `translate(${(cell % gc) * tw + 3}px,${((cell / gc) | 0) * th + 3}px)`; if (instant) { d.offsetWidth; d.style.transition = ""; } });
+    }
+    board.addEventListener("pointerdown", e => {
+      const d = e.target.closest(".tile"); if (!d || done) return; e.preventDefault(); hideTip();
+      const cell = grid.indexOf(+d.dataset.t), x = cell % gc, y = (cell / gc) | 0, bx0 = blank % gc, by0 = (blank / gc) | 0;
+      if (x !== bx0 && y !== by0) { SFX.bad(); d.classList.remove("shake"); d.offsetWidth; d.classList.add("shake"); return; }
+      // slide the whole row/column toward the gap
+      while (blank !== cell) { const bx = blank % gc, by = (blank / gc) | 0; swapInto(bx === x ? blank + (y > by ? gc : -gc) : blank + (x > bx ? 1 : -1)); }
+      SFX.slide(); buzz(8); place(); api.progress(); board.querySelectorAll(".hint").forEach(h => h.classList.remove("hint"));
+      if (solved()) {
+        done = true;
+        setTimeout(() => { tiles[N - 1].style.transition = "opacity .5s"; tiles[N - 1].style.opacity = 1; wrap.classList.add("solved"); SFX.good(); api.say(PICS[pi].name + "!"); }, 250);
+        api.win(1500);
+      }
+    });
+    layout();
+    api.say(gc * gr > 4 ? "Slide the tiles to fix the picture. The numbers help!" : "Tap a tile next to the gap to fix the picture!");
+    return {
+      resize: layout,
+      hint() { if (done || hist.length < 2) return; const t = grid[hist[hist.length - 2]]; const d = tiles[t]; d.classList.remove("hint"); d.offsetWidth; d.classList.add("hint"); api.say("Try this one!"); }
+    };
+  }
+});
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   4. PATTERNS: what comes next? 3 questions per level.
+   ===================================================================== */
+const SHAPE_NAMES = Object.keys(SHAPE), COLOR_NAMES = Object.keys(COLORS);
+ACTS.push({
+  id: "patterns", name: "Patterns", color: "#ffb21f", dark: "#c7820a", levels: 30,
+  say: "Patterns! Look at the line and find what comes next.",
+  start(stage, lv, api) {
+    const R = RNG(lv * 4111 + 3), ROUNDS = 3;
+    let round = 0, locked = false;
+    const wrap = el("div", "pat"); stage.appendChild(wrap);
+    const tokSvg = t => t.obj ? objSvg(t.obj, t.col ? COLORS[t.col] : null) : svg(SHAPE[t.shape](COLORS[t.col]));
+    const tokName = (t, mode) => mode === "color" ? t.col : t.obj ? nameOf(t.obj) : t.shape;
+    const same = (a, b) => a.shape === b.shape && a.col === b.col && a.obj === b.obj;
+    function makeRound() {
+      // pick the pattern "unit" for this level
+      const units = lv <= 4 ? ["AB"] : lv <= 8 ? ["AB", "AB", "AAB"] : lv <= 12 ? ["AAB", "ABB", "AB"] : lv <= 16 ? ["ABC", "AAB", "ABB"] : lv <= 20 ? ["AABB", "ABC", "ABB"] : lv <= 25 ? ["ABCD", "AABB", "ABAC", "ABC"] : ["ABCD", "AABB", "ABAC", "AABC", "ABCC"];
+      const unit = R.pick(units), letters = [...new Set(unit)];
+      // what changes: just the color (easiest), the shape, both, or fun objects
+      const mode = lv <= 4 ? "color" : lv <= 8 ? R.pick(["shape", "obj", "color"]) : R.pick(["color", "shape", "obj", "both"]);
+      const cols = R.shuffle([...COLOR_NAMES]), shapes = R.shuffle([...SHAPE_NAMES]), objs = R.shuffle(OBJ_NAMES.filter(n => n !== "cloud" && n !== "snowman"));
+      const fixedShape = R.pick(SHAPE_NAMES), fixedCol = R.pick(COLOR_NAMES);
+      const tokFor = k => mode === "color" ? { shape: fixedShape, col: cols[k] } : mode === "shape" ? { shape: shapes[k], col: fixedCol } : mode === "obj" ? { obj: objs[k] } : { shape: shapes[k], col: cols[k] };
+      const map = {}; letters.forEach((L, k) => map[L] = tokFor(k));
+      const reps = unit.length >= 4 ? 2 : unit.length === 3 ? 2 : 3;
+      const full = []; for (let r = 0; r < reps; r++) for (const L of unit) full.push(map[L]);
+      // the missing spot: usually the next one, later sometimes in the middle
+      let extra = 1 + R.int(unit.length - 1 || 1), seq = full.concat(Array.from({ length: extra }, (_, k) => map[unit[k]]));
+      while (seq.length > 9) seq.shift();
+      let gap = seq.length; seq.push(map[unit[(full.length + extra) % unit.length]]);
+      if (lv > 22 && R() < .4) gap = unit.length + R.int(seq.length - unit.length - 1);
+      const answer = seq[gap];
+      const pool = Object.values(map).filter(t => !same(t, answer));
+      for (let k = letters.length; pool.length < 3 && k < 6; k++) { const t = tokFor(k); if (!pool.some(p => same(p, t)) && !same(t, answer)) pool.push(t); }
+      const nOpt = lv < 13 ? 3 : 4;
+      const opts = R.shuffle([answer, ...R.shuffle(pool).slice(0, nOpt - 1)]);
+      return { seq, gap, answer, opts, mode: mode === "color" ? "color" : "name" };
+    }
+    function render() {
+      const q = makeRound();
+      api.dots(ROUNDS, round); locked = false;
+      const r = stage.getBoundingClientRect(), n = q.seq.length;
+      // long lines wrap onto two rows on narrow screens so the shapes stay big
+      const perRow = (r.width - 40) / n < 72 ? Math.ceil(n / 2) : n;
+      const t = Math.floor(clamp(Math.min((r.width - 50) / perRow - 12, r.height * (perRow < n ? .17 : .26)), 34, 120));
+      wrap.style.setProperty("--t", t + "px"); wrap.style.setProperty("--row", (perRow * (t + 12) + 8) + "px");
+      wrap.innerHTML = `<div class="seq">${q.seq.map((tk, i) => i === q.gap ? `<div class="slot">?</div>` : `<div class="tok" data-i="${i}">${tokSvg(tk)}</div>`).join("")}</div>
+        <div class="ch">${q.opts.map((tk, i) => `<button class="opt" data-o="${i}" aria-label="${tokName(tk, "name")}">${tokSvg(tk)}</button>`).join("")}</div>`;
+      wrap.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => choose(q, b)));
+      wrap.querySelectorAll(".tok").forEach(d => d.addEventListener("click", () => { SFX.pop(+d.dataset.i); speak(tokName(q.seq[+d.dataset.i], q.mode)); }));
+      api.say(q.gap === q.seq.length - 1 ? "What comes next?" : "What goes in the gap?");
+      RUN.q = q;
+    }
+    function choose(q, b) {
+      if (locked) return; hideTip();
+      const tk = q.opts[+b.dataset.o];
+      if (!same(tk, q.answer)) { SFX.bad(); buzz(30); b.classList.remove("shake"); b.offsetWidth; b.classList.add("shake"); speak("Hmm, look again!"); return; }
+      locked = true; api.progress(); SFX.good(); b.classList.add("gone");
+      const slot = wrap.querySelector(".slot"); slot.classList.add("fill"); slot.innerHTML = `<div class="tok pop">${tokSvg(tk)}</div>`;
+      // read the pattern out loud, with a little bounce on each one
+      const words = q.seq.map(t => tokName(t, q.mode));
+      speak(words.join(", ") + "!");
+      [...wrap.querySelector(".seq").children].forEach((d, i) => setTimeout(() => { const t = d.classList.contains("tok") ? d : d.firstChild; if (t) { t.classList.remove("pop"); t.offsetWidth; t.classList.add("pop"); } }, i * 330));
+      round++; api.dots(ROUNDS, round);
+      if (round >= ROUNDS) api.win(Math.min(3200, q.seq.length * 330 + 500));
+      else setTimeout(render, Math.min(3600, q.seq.length * 330 + 900));
+    }
+    RUN = { hint() { const q = RUN.q; if (!q || locked) return; const i = q.opts.findIndex(t => same(t, q.answer)); const b = wrap.querySelectorAll(".opt")[i]; b.style.animation = "pulse .5s 4"; setTimeout(() => b.style.animation = "", 2100); }, resize: () => { } };
+    render();
+    return RUN;
+  }
+});
+
+/* =====================================================================
+   5. DOT TO DOT: count 1, 2, 3... (later A, B, C) to draw a picture.
+   ===================================================================== */
+const ring = (cx, cy, rx, ry, n, a0 = -Math.PI / 2) => Array.from({ length: n }, (_, i) => { const a = a0 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+const DOTPICS = [
+  { name: "A star", color: "#ffd23f", pts: starPts(50, 54, 44).split(" ").map(p => p.split(",").map(Number)), extra: `<circle cx="42" cy="52" r="3.5" fill="${K}"/><circle cx="58" cy="52" r="3.5" fill="${K}"/><path d="M44 62q6 5 12 0" fill="none" ${S3}/>` },
+  { name: "A crown", color: "#ffd23f", pts: [[12, 82], [8, 30], [30, 52], [50, 18], [70, 52], [92, 30], [88, 82]], extra: `<circle cx="30" cy="72" r="5" fill="#ff4b6e"/><circle cx="50" cy="72" r="5" fill="#3d8bff"/><circle cx="70" cy="72" r="5" fill="#2fd16b"/>` },
+  { name: "A house", color: "#5cb8ff", pts: [[20, 90], [20, 50], [10, 50], [50, 14], [62, 25], [62, 14], [72, 14], [72, 34], [90, 50], [80, 50], [80, 90]], extra: `<rect x="44" y="64" width="13" height="26" rx="2" fill="#a0612f" ${S3}/><rect x="27" y="58" width="11" height="11" fill="#fff6b0" ${S3}/><rect x="63" y="58" width="11" height="11" fill="#fff6b0" ${S3}/>` },
+  { name: "A heart", color: "#ff5fa2", pts: Array.from({ length: 12 }, (_, i) => { const t = i / 12 * 2 * Math.PI; return [50 + 2.6 * 16 * Math.pow(Math.sin(t), 3), 46 - 2.6 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]; }), extra: `` },
+  { name: "A fish", color: "#ff8a3d", pts: [[10, 50], [24, 34], [44, 26], [64, 30], [78, 44], [94, 28], [94, 72], [78, 56], [64, 70], [44, 74], [24, 66]], extra: `<circle cx="28" cy="46" r="5" fill="#fff" ${S3}/><circle cx="27" cy="46" r="2.4" fill="${K}"/><path d="M46 30q10 20 0 40" fill="none" ${S3} opacity=".5"/>` },
+  { name: "A sailboat", color: "#3d8bff", pts: [[50, 8], [82, 56], [53, 56], [53, 63], [92, 63], [78, 84], [22, 84], [8, 63], [47, 63], [47, 56], [18, 56]], extra: `<path d="M50 10v53" ${S3}/><circle cx="34" cy="73" r="3" fill="#fff"/><circle cx="50" cy="73" r="3" fill="#fff"/><circle cx="66" cy="73" r="3" fill="#fff"/>` },
+  { name: "A car", color: "#ff4b4b", pts: [[6, 70], [6, 54], [24, 48], [34, 30], [66, 30], [78, 48], [94, 54], [94, 70], [82, 70], [62, 70], [38, 70], [18, 70]], extra: `<circle cx="28" cy="72" r="10" fill="#4b4368" ${S3}/><circle cx="72" cy="72" r="10" fill="#4b4368" ${S3}/><path d="M38 46l6-11h9v11zM60 46V35h5l7 11z" fill="#bfe8ff" ${S3}/>` },
+  { name: "A rocket", color: "#f4f4fb", pts: [[50, 4], [62, 18], [66, 58], [82, 76], [82, 90], [64, 80], [58, 88], [42, 88], [36, 80], [18, 90], [18, 76], [34, 58], [38, 18]], extra: `<circle cx="50" cy="40" r="8" fill="#7fd6ff" ${S3}/><path d="M42 90q8 14 16 0z" fill="#ffb21f" ${S3}/><path d="M38 18h24" ${S3}/>` },
+  { name: "An umbrella", color: "#a77bff", pts: ring(50, 50, 44, 42, 16, Math.PI).slice(0, 9).concat([[80, 50], [66, 46], [52, 50], [52, 84], [40, 90], [36, 84], [48, 84], [48, 50], [34, 46], [20, 50]]), extra: `` },
+  { name: "An apple", color: "#ff4b4b", pts: [[50, 30], [62, 22], [78, 24], [90, 40], [88, 62], [76, 82], [62, 88], [50, 84], [38, 88], [24, 82], [12, 62], [10, 40], [22, 24], [38, 22]], extra: `<path d="M50 30c0-8 2-14 8-20" fill="none" ${S}/><path d="M56 20c6-10 18-10 22-6-4 8-14 10-22 6z" fill="#5cc94f" ${S3}/>` },
+  { name: "A Christmas tree", color: "#2fa85a", pts: [[50, 6], [64, 26], [57, 26], [72, 46], [63, 46], [82, 68], [56, 68], [56, 86], [44, 86], [44, 68], [18, 68], [37, 46], [28, 46], [43, 26], [36, 26]], extra: `<polygon points="${starPts(50, 7, 8)}" fill="#ffd23f" ${S3}/><circle cx="46" cy="38" r="3.5" fill="#ff4b4b"/><circle cx="56" cy="54" r="3.5" fill="#3d8bff"/><circle cx="40" cy="60" r="3.5" fill="#ffd23f"/><circle cx="66" cy="62" r="3.5" fill="#ff7ac8"/>` },
+  { name: "A butterfly", color: "#ff8a3d", pts: [[50, 34], [64, 12], [86, 10], [92, 30], [74, 48], [90, 62], [82, 86], [62, 80], [50, 62], [38, 80], [18, 86], [10, 62], [26, 48], [8, 30], [14, 10], [36, 12]], extra: `<rect x="46" y="30" width="8" height="38" rx="4" fill="${K}"/><circle cx="28" cy="28" r="5" fill="#fff" opacity=".7"/><circle cx="72" cy="28" r="5" fill="#fff" opacity=".7"/>` },
+  { name: "A snowman", color: "#ffffff", pts: ring(50, 32, 16, 16, 8, -Math.PI / 2).slice(0, 4).concat(ring(50, 70, 24, 22, 10, -Math.PI / 3).slice(0, 9)).concat(ring(50, 32, 16, 16, 8, -Math.PI / 2).slice(5)), extra: `<circle cx="44" cy="30" r="2.6" fill="${K}"/><circle cx="56" cy="30" r="2.6" fill="${K}"/><path d="M50 35l10 3-10 3z" fill="#ff8a3d"/><circle cx="50" cy="62" r="3" fill="${K}"/><circle cx="50" cy="74" r="3" fill="${K}"/>` },
+  { name: "An airplane", color: "#ffffff", pts: [[6, 50], [14, 42], [40, 42], [54, 16], [64, 16], [58, 42], [82, 42], [90, 30], [96, 30], [94, 50], [96, 70], [90, 70], [82, 58], [58, 58], [64, 84], [54, 84], [40, 58], [14, 58]], extra: `<g fill="#5cc8ff"><circle cx="26" cy="50" r="3"/><circle cx="36" cy="50" r="3"/><circle cx="66" cy="50" r="3"/><circle cx="76" cy="50" r="3"/></g>` },
+  { name: "A dinosaur", color: "#66d17a", pts: [[4, 72], [24, 58], [40, 46], [55, 42], [62, 30], [66, 18], [78, 14], [92, 18], [94, 28], [80, 32], [74, 40], [76, 52], [70, 62], [66, 82], [58, 82], [56, 66], [40, 66], [38, 82], [30, 82], [28, 66]], extra: `<circle cx="80" cy="22" r="2.8" fill="${K}"/><path d="M38 46l4-8 5 6M52 42l3-8 5 7" fill="#ff9f3d" ${S3}/>` },
+  { name: "A unicorn", color: "#ffe6f6", pts: [[20, 88], [24, 64], [30, 50], [40, 40], [50, 28], [54, 20], [64, 2], [62, 22], [70, 26], [84, 38], [88, 46], [80, 50], [68, 46], [62, 54], [60, 68], [64, 88], [54, 88], [50, 70], [36, 70], [32, 88]], extra: `<path d="M50 28q-14 4-22 18M48 34q-12 6-16 18" fill="none" stroke="#a77bff" stroke-width="5" stroke-linecap="round"/><circle cx="72" cy="34" r="2.6" fill="${K}"/><path d="M58 4l6 18" stroke="#ffd23f" stroke-width="3"/>` }
+];
+ACTS.push({
+  id: "dots", name: "Dot to Dot", color: "#2fd16b", dark: "#18934a", levels: 30,
+  say: "Dot to dot! Tap the dots in order to draw a picture.",
+  start(stage, lv, api) {
+    const letters = lv > 16;
+    const order = [...DOTPICS].map((d, i) => [d, i]).sort((a, b) => a[0].pts.length - b[0].pts.length || a[1] - b[1]).map(a => a[0]);
+    const pic = letters ? order.filter(d => d.pts.length <= 26)[(lv - 17) % order.length] : order[lv - 1];
+    const pts = pic.pts.map(([x, y]) => [+x.toFixed(1), +y.toFixed(1)]), n = pts.length;
+    const label = i => letters ? String.fromCharCode(65 + i) : String(i + 1);
+    const sayIt = i => letters ? LETTER_SAY[label(i)] : label(i);
+    const cx0 = pts.reduce((a, p) => a + p[0], 0) / n, cy0 = pts.reduce((a, p) => a + p[1], 0) / n;
+    const lab = ([x, y]) => { const dx = x - cx0, dy = y - cy0, d = Math.hypot(dx, dy) || 1; return [x + dx / d * 6.5, y + dy / d * 6.5 + 2]; };
+    const host = el("div", ""); host.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center";
+    host.innerHTML = `<svg class="pane" viewBox="-6 -6 112 112" style="height:100%;max-width:100%;aspect-ratio:1;background:#fff;border-radius:26px;box-shadow:0 0 0 5px ${K},0 9px 0 5px rgba(43,36,64,.25);touch-action:none">
+      <polygon class="fillp" points="${pts.map(p => p.join(",")).join(" ")}" fill="${pic.color}" stroke="${K}" stroke-width="2.4" stroke-linejoin="round" style="opacity:0;transition:opacity .8s"/>
+      <g class="extra" style="opacity:0;transition:opacity .8s .3s">${pic.extra}</g>
+      <polyline class="ln" points="" fill="none" stroke="${K}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <line class="rubber" x1="0" y1="0" x2="0" y2="0" stroke="#2fd16b" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round" style="display:none"/>
+      <g class="dots">${pts.map((p, i) => { const [lx, ly] = lab(p); return `<g class="d" data-i="${i}"><circle class="halo" cx="${p[0]}" cy="${p[1]}" r="5" fill="#2fd16b" opacity="0"/><circle cx="${p[0]}" cy="${p[1]}" r="2.3" fill="${K}"/><text x="${lx}" y="${ly}" text-anchor="middle" font-size="${n > 14 ? 5 : 6}" font-weight="900" font-family="system-ui,sans-serif" fill="#5b4f86">${label(i)}</text></g>`; }).join("")}</g>
+      <text class="nm" x="50" y="104" text-anchor="middle" font-size="9" font-weight="900" font-family="system-ui,sans-serif" fill="${K}" style="opacity:0;transition:opacity .6s"></text>
+    </svg>`;
+    stage.appendChild(host);
+    const sv = host.querySelector("svg"), ln = sv.querySelector(".ln"), rub = sv.querySelector(".rubber"), ds = [...sv.querySelectorAll(".d")];
+    let next = 0, done = false, down = false;
+    const line = [];
+    function mark() {
+      ds.forEach((d, i) => { const h = d.querySelector(".halo"); h.setAttribute("opacity", i === next ? ".55" : "0"); h.style.animation = i === next ? "pulse 1s ease-in-out infinite" : ""; h.style.transformBox = "fill-box"; h.style.transformOrigin = "center"; d.querySelector("circle:nth-child(2)").setAttribute("fill", i < next ? "#2fd16b" : K); });
+      api.prog(`<div class="txt"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#2fd16b" stroke="${K}" stroke-width="3"/></svg><span>${label(Math.min(n - 1, next))}</span></div>`);
+    }
+    function hit(e) {
+      if (done) return;
+      const p = svgPt(sv, e);
+      const [x, y] = pts[next];
+      if (Math.hypot(p.x - x, p.y - y) < 7.5) connect();
+      else if (down && next > 0) { rub.style.display = ""; rub.setAttribute("x1", pts[next - 1][0]); rub.setAttribute("y1", pts[next - 1][1]); rub.setAttribute("x2", p.x); rub.setAttribute("y2", p.y); }
+    }
+    function connect() {
+      line.push(pts[next]); ln.setAttribute("points", line.map(p => p.join(",")).join(" "));
+      SFX.pop(next); speak(sayIt(next)); api.progress(); buzz(8);
+      next++;
+      if (next >= n) { finish(); return; }
+      mark();
+    }
+    function finish() {
+      done = true; rub.style.display = "none"; line.push(pts[0]); ln.setAttribute("points", line.map(p => p.join(",")).join(" "));
+      ds.forEach(d => d.style.display = "none");
+      setTimeout(() => {
+        sv.querySelector(".fillp").style.opacity = 1; sv.querySelector(".extra").style.opacity = 1;
+        const nm = sv.querySelector(".nm"); nm.textContent = pic.name + "!"; nm.style.opacity = 1;
+        SFX.good(); api.say(pic.name + "!");
+      }, 500);
+      api.win(2300);
+    }
+    sv.addEventListener("pointerdown", e => { e.preventDefault(); hideTip(); down = true; try { sv.setPointerCapture(e.pointerId); } catch (_) {} hit(e); });
+    sv.addEventListener("pointermove", e => { if (down) hit(e); });
+    const up = () => { down = false; rub.style.display = "none"; };
+    sv.addEventListener("pointerup", up); sv.addEventListener("pointercancel", up);
+    mark();
+    api.say(letters ? "Go in A B C order! Start at A." : `Count from 1 to ${n}! Start at 1.`);
+    return {
+      resize() { },
+      hint() { if (done) return; const h = ds[next].querySelector(".halo"); h.setAttribute("opacity", "1"); h.setAttribute("r", "8"); setTimeout(() => { h.setAttribute("r", "5"); mark(); }, 1600); speak(sayIt(next) + " is next!"); }
+    };
+  }
+});
+
+/* =====================================================================
+   6. SPOT THE DIFFERENCE: two pictures, tap what changed.
+   ===================================================================== */
+const SPOT_BG = [
+  { sky: ["#8fdcff", "#e6f9ff"], ground: "#8bd86a", ground2: "#6fcf5e" },
+  { sky: ["#ffd1a6", "#ffeedd"], ground: "#f5d48a", ground2: "#e8c06a" },
+  { sky: ["#bcd6ff", "#eef4ff"], ground: "#ffffff", ground2: "#e3ecff" },
+  { sky: ["#2a2370", "#5a4cb0"], ground: "#3f8a5c", ground2: "#2f6f48" }
+];
+const SKY_THINGS = ["sun", "cloud", "bird", "balloon", "kite", "star", "moon", "butterfly"];
+const GROUND_THINGS = ["apple", "tree", "flower", "house", "ball", "cat", "dino", "car", "duck", "cupcake", "umbrella", "mushroom", "present", "snowman", "turtle", "carrot", "heart", "crown", "icecream", "boat", "fish", "rocket"];
+const PALETTE = ["#ff4b4b", "#3d8bff", "#ffd23f", "#2fd16b", "#a77bff", "#ff8a3d", "#ff7ac8", "#5cc8ff"];
+ACTS.push({
+  id: "spot", name: "Spot It", color: "#ff8a3d", dark: "#c85d1a", levels: 24,
+  say: "Spot the difference! Find what changed in the second picture.",
+  start(stage, lv, api) {
+    const R = RNG(lv * 2027 + 11);
+    const k = lv <= 6 ? 3 : lv <= 14 ? 4 : 5, nItems = Math.min(7 + Math.floor(lv / 3), 13);
+    const bg = SPOT_BG[R.int(SPOT_BG.length)];
+    // lay things out on a loose grid so nothing hides behind anything else
+    const cells = []; for (let r = 0; r < 3; r++) for (let q = 0; q < 5; q++) cells.push([q, r]);
+    const items = R.shuffle(cells).slice(0, nItems).map(([q, r]) => {
+      const sky = r === 0, name = R.pick(sky ? SKY_THINGS : GROUND_THINGS), s = sky ? 40 + R.int(10) : 46 + R.int(14);
+      return { name, s, x: 8 + q * 57 + R.int(Math.max(1, 57 - s)), y: (sky ? 6 : r === 1 ? 74 : 142) + R.int(sky ? 18 : 16), col: R() < .5 ? OBJ[name][0] : R.pick(PALETTE) };
+    });
+    const kinds = lv <= 4 ? ["color", "gone"] : lv <= 10 ? ["color", "gone", "swap"] : ["color", "gone", "swap", "size"];
+    const diffs = R.shuffle(items.map((_, i) => i)).slice(0, k).map(i => {
+      const it = items[i], d = { i, kind: R.pick(kinds), found: false }, kind = d.kind === "color" && (it.name === "cloud" || it.name === "snowman") ? (d.kind = "gone") : d.kind;
+      if (kind === "color") d.col = R.pick(PALETTE.filter(c => c !== it.col));
+      if (kind === "swap") d.name = R.pick((it.y < 60 ? SKY_THINGS : GROUND_THINGS).filter(n => n !== it.name));
+      if (kind === "gone") d.side = R.int(2);
+      return d;
+    });
+    const draw = (right) => items.map((it, i) => {
+      const d = diffs.find(x => x.i === i);
+      let { name, col, s, x, y } = it;
+      if (d && right) { if (d.kind === "color") col = d.col; if (d.kind === "swap") name = d.name; if (d.kind === "size") { x -= s * .2; y -= s * .2; s *= 1.4; } }
+      if (d && d.kind === "gone" && d.side === (right ? 1 : 0)) return "";
+      return `<g transform="translate(${x} ${y}) scale(${s / 100})">${obj(name, name === "cloud" || name === "snowman" ? null : col)}</g>`;
+    }).join("");
+    const scene = right => `<defs><linearGradient id="sp${right}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg.sky[0]}"/><stop offset="1" stop-color="${bg.sky[1]}"/></linearGradient></defs>
+      <rect width="300" height="220" fill="url(#sp${right})"/><path d="M0 92Q80 70 160 90T300 84V220H0z" fill="${bg.ground}"/><path d="M0 160Q120 140 300 162V220H0z" fill="${bg.ground2}"/>${draw(right)}<g class="marks"></g>`;
+    const wrap = el("div", "spot");
+    wrap.innerHTML = `<svg class="pane" viewBox="0 0 300 220">${scene(0)}</svg><svg class="pane" viewBox="0 0 300 220">${scene(1)}</svg>`;
+    stage.appendChild(wrap);
+    const panes = [...wrap.querySelectorAll("svg")];
+    function layout() {
+      const r = stage.getBoundingClientRect(), land = r.width >= r.height;
+      const w = land ? Math.min((r.width - 40) / 2, (r.height - 20) * 300 / 220) : Math.min(r.width - 20, ((r.height - 36) / 2) * 300 / 220);
+      panes.forEach(p => { p.style.width = w + "px"; p.style.height = w * 220 / 300 + "px"; });
+    }
+    let found = 0, done = false;
+    const center = d => { const it = items[d.i]; return [it.x + it.s / 2, it.y + it.s / 2, it.s * (d.kind === "size" ? .8 : .62)]; };
+    function ringOn(d) {
+      const [x, y, r] = center(d);
+      panes.forEach(p => p.querySelector(".marks").insertAdjacentHTML("beforeend", `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="7"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ff2f6e" stroke-width="4"><animate attributeName="r" from="${r * 1.8}" to="${r}" dur=".3s" fill="freeze"/></circle>`));
+    }
+    function tapPane(e) {
+      if (done) return; e.preventDefault(); hideTip();
+      const p = svgPt(e.currentTarget, e);
+      let best = null, bd = 1e9;
+      for (const d of diffs) { const [x, y, r] = center(d); const dd = Math.hypot(p.x - x, p.y - y); if (dd < r + 10 && dd < bd) { best = d; bd = dd; } }
+      if (best && !best.found) {
+        best.found = true; found++; ringOn(best); SFX.good(); buzz(15); api.progress(); api.dots(k, found);
+        const left = k - found; if (left) speak(left === 1 ? "One more!" : `${left} more!`);
+        if (!left) { done = true; api.say("You found them all!"); api.win(900); }
+      } else if (!best) {
+        SFX.bad();
+        e.currentTarget.querySelector(".marks").insertAdjacentHTML("beforeend", `<g opacity="1"><path d="M${p.x - 7} ${p.y - 7}l14 14M${p.x + 7} ${p.y - 7}l-14 14" stroke="#8a7fb0" stroke-width="4" stroke-linecap="round"/><animate attributeName="opacity" from="1" to="0" begin=".4s" dur=".5s" fill="freeze"/></g>`);
+      }
+    }
+    panes.forEach(p => p.addEventListener("pointerdown", tapPane));
+    layout(); api.dots(k, 0);
+    api.say(`Find ${k} differences!`);
+    return {
+      resize: layout,
+      _test: () => diffs.map(center),
+      hint() {
+        const d = diffs.find(x => !x.found); if (!d) return; const [x, y, r] = center(d);
+        panes[1].querySelector(".marks").insertAdjacentHTML("beforeend", `<circle cx="${x}" cy="${y}" r="${r * 1.6}" fill="#ffd23f" fill-opacity=".35" stroke="#ffd23f" stroke-width="4" stroke-dasharray="6 5"><animate attributeName="opacity" values="1;.2;1;.2;1;0" dur="2.4s" fill="freeze"/></circle>`);
+        speak("Look here!");
+      }
+    };
+  }
+});
+
+/* =====================================================================
+   7. MEMORY: flip two cards, find the pairs. Pip says each name.
+   ===================================================================== */
+ACTS.push({
+  id: "memory", name: "Memory", color: "#3ccfcf", dark: "#1f9696", levels: 20,
+  say: "Memory! Flip two cards and find the ones that match.",
+  start(stage, lv, api) {
+    const R = RNG(lv * 613 + 17);
+    const pairs = lv <= 3 ? 3 : lv <= 7 ? 4 : lv <= 11 ? 6 : lv <= 15 ? 8 : 10;
+    const names = R.shuffle(OBJ_NAMES.filter(n => n !== "cloud")).slice(0, pairs);
+    const deck = R.shuffle([...names, ...names]);
+    const grid = el("div", "mem"); stage.appendChild(grid);
+    grid.innerHTML = deck.map((n, i) => `<button class="mc" data-i="${i}" aria-label="card"><div class="face back">${svg(`<g opacity=".9">${PIP_IN}</g>`, "0 0 120 120")}</div><div class="face front">${objSvg(n)}</div></button>`).join("");
+    const cards = [...grid.children];
+    function layout() {
+      const r = stage.getBoundingClientRect(), n = deck.length; let best = null;
+      for (let cols = 2; cols <= n; cols++) {
+        const rows = Math.ceil(n / cols); if (cols * rows - n >= cols) continue;
+        const gap = 12, w = Math.min((r.width - gap * (cols - 1)) / cols, ((r.height - gap * (rows - 1)) / rows) / 1.2);
+        if (!best || w > best.w) best = { cols, rows, w };
+      }
+      grid.style.gridTemplateColumns = `repeat(${best.cols}, ${best.w}px)`;
+      cards.forEach(c => { c.style.width = best.w + "px"; c.style.height = best.w * 1.2 + "px"; });
+    }
+    let open = [], busy = false, got = 0;
+    const flip = (c, up) => { c.classList.add("flip"); setTimeout(() => { c.classList.toggle("up", up); c.classList.remove("flip"); }, 140); };
+    grid.addEventListener("click", e => {
+      const c = e.target.closest(".mc"); if (!c || busy || c.classList.contains("up") || c.classList.contains("got")) return;
+      hideTip(); SFX.flip(); flip(c, true); open.push(c);
+      const name = deck[+c.dataset.i]; speak(nameOf(name));
+      if (open.length < 2) return;
+      busy = true; const [a, b] = open; open = [];
+      if (deck[+a.dataset.i] === deck[+b.dataset.i]) {
+        setTimeout(() => { a.classList.add("got"); b.classList.add("got"); SFX.good(); buzz(15); got++; api.progress(); api.dots(pairs, got); busy = false;
+          if (got === pairs) { api.say("You matched them all!"); api.win(700); } else speak("A match!"); }, 450);
+      } else setTimeout(() => { flip(a, false); flip(b, false); busy = false; }, 1000);
+    });
+    layout(); api.dots(pairs, 0);
+    api.say(`Find the ${pairs} pairs!`);
+    return {
+      resize: layout,
+      hint() { // peek at every card for a moment
+        if (busy) return; busy = true; const hidden = cards.filter(c => !c.classList.contains("up"));
+        hidden.forEach(c => flip(c, true)); setTimeout(() => { hidden.forEach(c => flip(c, false)); busy = false; }, 1300);
+      }
+    };
+  }
+});
+
+/* =====================================================================
+   8. SHADOWS: drag each thing onto its shadow.
+   ===================================================================== */
+ACTS.push({
+  id: "shadow", name: "Shadows", color: "#5b6cff", dark: "#3a46c9", levels: 20,
+  say: "Shadow match! Drag each picture onto its shadow.",
+  start(stage, lv, api) {
+    const R = RNG(lv * 389 + 29);
+    const n = Math.min(2 + Math.floor((lv - 1) / 3), 6), decoy = lv >= 12 ? 1 : 0;
+    const names = R.shuffle([...OBJ_NAMES]).slice(0, n + decoy);
+    const things = names.slice(0, n), shadows = R.shuffle([...names]);
+    const box = el("div", ""); box.style.cssText = "position:absolute;inset:0"; stage.appendChild(box);
+    const sh = shadows.map(nm => { const d = el("div", "sil", objSvg(nm)); d.style.position = "absolute"; d.dataset.n = nm; box.appendChild(d); return d; });
+    const th = R.shuffle([...things]).map(nm => { const d = el("div", "dragon", objSvg(nm)); d.dataset.n = nm; box.appendChild(d); return d; });
+    let s, homes = new Map(), left = n, done = false;
+    function layout() {
+      const r = stage.getBoundingClientRect(), W = r.width, Hh = r.height;
+      const per = Math.ceil(shadows.length / (W < Hh ? 2 : 1));
+      const perMax = Math.max(per, Math.ceil(th.length / (W < Hh ? 2 : 1)));
+      s = Math.floor(Math.min(150, (W - 16) / (perMax * 1.15), Hh * (W < Hh ? .2 : .38)));
+      const rowsS = Math.ceil(shadows.length / per);
+      sh.forEach((d, i) => {
+        const row = Math.floor(i / per), inRow = Math.min(per, shadows.length - row * per), col = i % per;
+        const x = (W - inRow * s * 1.15) / 2 + col * s * 1.15 + s * .075, y = Hh * .04 + row * s * 1.08 + (row === 0 && rowsS === 1 ? Hh * .06 : 0);
+        Object.assign(d.style, { left: x + "px", top: y + "px", width: s + "px", height: s + "px" }); d._x = x; d._y = y;
+      });
+      const perT = Math.ceil(th.length / (W < Hh ? 2 : 1)), trayY = Hh - (Math.ceil(th.length / perT)) * s * 1.08 - 6;
+      th.forEach((d, i) => {
+        const row = Math.floor(i / perT), inRow = Math.min(perT, th.length - row * perT), col = i % perT;
+        const x = (W - inRow * s * 1.15) / 2 + col * s * 1.15 + s * .075, y = trayY + row * s * 1.08;
+        homes.set(d, [x, y]);
+        Object.assign(d.style, { width: s + "px", height: s + "px" });
+        if (d.dataset.placed) { const t = sh.find(z => z.dataset.n === d.dataset.n); d.style.left = t._x + "px"; d.style.top = t._y + "px"; }
+        else { d.style.left = x + "px"; d.style.top = y + "px"; }
+      });
+    }
+    let drag = null;
+    box.addEventListener("pointerdown", e => {
+      const d = e.target.closest(".dragon"); if (!d || d.dataset.placed || done) return;
+      e.preventDefault(); hideTip(); try { d.setPointerCapture(e.pointerId); } catch (_) {}
+      const r = box.getBoundingClientRect();
+      drag = { d, ox: e.clientX - r.left - parseFloat(d.style.left), oy: e.clientY - r.top - parseFloat(d.style.top), id: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY };
+      d.style.transition = "none"; d.classList.add("lift"); SFX.tap();
+    });
+    box.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return; const r = box.getBoundingClientRect();
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
+      drag.d.style.left = (e.clientX - r.left - drag.ox) + "px"; drag.d.style.top = (e.clientY - r.top - drag.oy) + "px";
+    });
+    const drop = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { d, moved } = drag; drag = null; d.classList.remove("lift"); d.style.transition = "left .25s ease-out,top .25s ease-out";
+      const x = parseFloat(d.style.left), y = parseFloat(d.style.top);
+      const near = sh.filter(t => !t.dataset.filled).map(t => [t, Math.hypot(t._x - x, t._y - y)]).sort((a, b) => a[1] - b[1])[0];
+      if (!moved) { speak(nameOf(d.dataset.n)); const [hx, hy] = homes.get(d); d.style.left = hx + "px"; d.style.top = hy + "px"; return; }
+      if (near && near[1] < s * .55 && near[0].dataset.n === d.dataset.n) {
+        const t = near[0]; t.dataset.filled = 1; d.dataset.placed = 1; d.style.left = t._x + "px"; d.style.top = t._y + "px"; t.style.opacity = 0;
+        SFX.snap(); buzz(12); speak(nameOf(d.dataset.n) + "!"); api.progress(); left--; api.dots(n, n - left);
+        d.animate && d.animate([{ transform: "scale(1)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" }], { duration: 350 });
+        if (!left) { done = true; setTimeout(() => api.say("Every shadow has its friend!"), 500); api.win(1300); }
+      } else {
+        if (near && near[1] < s * .55) { SFX.bad(); speak("Not that one!"); }
+        const [hx, hy] = homes.get(d); d.style.left = hx + "px"; d.style.top = hy + "px";
+      }
+    };
+    box.addEventListener("pointerup", drop); box.addEventListener("pointercancel", drop);
+    layout(); api.dots(n, 0);
+    api.say(decoy ? "Drag each one to its shadow. One shadow is a trick!" : "Drag each picture onto its shadow!");
+    return {
+      resize: layout,
+      hint() {
+        const d = th.find(x => !x.dataset.placed); if (!d) return; const t = sh.find(z => z.dataset.n === d.dataset.n);
+        [d, t].forEach(x => { x.style.animation = "pulse .5s 4"; setTimeout(() => x.style.animation = "", 2100); });
+        speak("The " + nameOf(d.dataset.n) + "!");
+      }
+    };
+  }
+});
+
+/* ---------- start ---------- */
+$("#tip .pip").innerHTML = PIP;
+$("#lvBack").innerHTML = ICON.home; $("#plBack").innerHTML = ICON.back;
+$("#lvSay").innerHTML = ICON.speak; $("#plSay").innerHTML = ICON.speak; $("#hintBtn").innerHTML = ICON.hint;
+buildHome();
+// no pinch-zoom or double-tap zoom on the tablet
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("dblclick", e => e.preventDefault());
+// ?a=maze&l=3 opens a level directly (handy for testing)
+(() => { const q = new URLSearchParams(location.search), a = ACTS.find(x => x.id === q.get("a")); if (a) { CUR = a; if (q.get("l")) startLevel(+q.get("l")); else openLevels(a, true); } })();
+</script>
+<script src="https://az-build.github.io/playground/back.js" defer></script>
+</body>
+</html>
