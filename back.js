@@ -2,16 +2,23 @@
    Add this one line to any game, just before </body>:
      <script src="https://az-build.github.io/playground/back.js" defer></script>
 
-   Shows a big, always-visible "Playground" button in every game, so kids can
-   always get back to the game menu. Drag it if it covers something (the spot is
+   Shows a big "Playground" button in a game when the player came from the
+   Playground, so kids can always get back to the game menu. It stays hidden
+   for anyone who opens the game directly. Drag it if it covers something (the spot is
    remembered); tap it to go back. Needs no images, so it also works offline. */
 (function () {
   "use strict";
   var HUB = "https://az-build.github.io/playground/";
-  try { // tidy the old ?from=playground marker out of the address bar
+  // Only show the button to players who came here from the Playground (its links add ?from=playground).
+  // Anyone who opens a game directly, by its own link or a home-screen icon, never sees it.
+  // The visit is remembered for the rest of the browser tab, so reloads keep the button.
+  var KEY = "pg-from-playground";
+  try {
     var q = new URLSearchParams(location.search);
+    if (/^playground/.test(q.get("from") || "")) sessionStorage.setItem(KEY, "1");
     if (q.has("from")) { q.delete("from"); var rest = q.toString(); history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash); }
-  } catch (e) {}
+    if (sessionStorage.getItem(KEY) !== "1" && (document.referrer || "").indexOf(HUB) !== 0) return;
+  } catch (e) { return; }
   if (location.href.indexOf(HUB) === 0 && !/\/games\//.test(location.pathname)) return; // not on the menu itself
   // inside the Playground's game frame (play.html) the top bar already has the button
   try { if (window.top !== window.self && window.top.location.href.indexOf(HUB + "play.html") === 0) return; } catch (e) {}
