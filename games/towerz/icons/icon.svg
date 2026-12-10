@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd3f0"/><stop offset="1" stop-color="#2f8fc4"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d2c3"/><stop offset="1" stop-color="#a99f8c"/></linearGradient>
+</defs>
+<rect width="512" height="512" fill="url(#sky)"/>
+<ellipse cx="256" cy="372" rx="190" ry="62" fill="#1f6e9e" opacity=".55"/>
+<!-- hex island -->
+<polygon points="256,250 410,300 410,345 256,395 102,345 102,300" fill="#8a5a33"/>
+<polygon points="256,205 410,255 410,300 256,350 102,300 102,255" fill="#7a4e2c"/>
+<polygon points="256,205 410,255 256,305 102,255" fill="#6cc04a"/>
+<polygon points="256,205 410,255 256,305 102,255" fill="none" stroke="#4f9a33" stroke-width="6" stroke-linejoin="round"/>
+<!-- little trees -->
+<g fill="#3e8f2c"><circle cx="160" cy="258" r="16"/><circle cx="178" cy="272" r="12"/><circle cx="352" cy="262" r="15"/></g>
+<!-- tower -->
+<rect x="206" y="132" width="100" height="148" rx="6" fill="url(#stone)"/>
+<ellipse cx="256" cy="280" rx="50" ry="14" fill="#a99f8c"/>
+<rect x="196" y="112" width="120" height="34" rx="5" fill="#e8e1d3"/>
+<g fill="#e8e1d3"><rect x="196" y="94" width="24" height="24" rx="3"/><rect x="244" y="94" width="24" height="24" rx="3"/><rect x="292" y="94" width="24" height="24" rx="3"/></g>
+<path d="M240 288v-48a16 16 0 0 1 32 0v48z" fill="#5b3a22"/>
+<rect x="246" y="168" width="20" height="30" rx="10" fill="#4a3220"/>
+<!-- flag -->
+<rect x="253" y="40" width="6" height="58" fill="#5b3a22"/>
+<path d="M259 42h58l-14 15 14 15h-58z" fill="#e8483b"/>
+</svg>

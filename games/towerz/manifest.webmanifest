@@ -1,0 +1,16 @@
+{
+  "name": "Towerz",
+  "short_name": "Towerz",
+  "description": "Cozy island city defense. Build walls, towers and moats and hold off the skeleton raids.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#2f8fc4",
+  "theme_color": "#2f8fc4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
