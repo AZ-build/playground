@@ -141,23 +141,41 @@ function pickVoice() {
 }
 if (hasTTS) { pickVoice(); speechSynthesis.addEventListener ? speechSynthesis.addEventListener("voiceschanged", pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice); }
 let run = 0; // bumps when the message is closed or restarted, so old steps stop
+let spoke = false; const keep = []; // keep utterances referenced (Chrome drops "end" if they get garbage collected)
+/* iPhones/iPads only let a page talk if it starts talking right inside a tap. The message waits a moment
+   (looking for Dad's voice notes) before the first words, so the tap itself says a silent word first. */
+const SILENT = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+const player = new Audio(); // one player, woken up by the tap so Dad's voice notes may play on iPhones too
+function unlock() {
+  try { player.src = SILENT; const p = player.play(); p && p.catch(() => {}); } catch (e) {}
+  if (!hasTTS) return;
+  try {
+    speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "en-US";
+    keep.push(u); speechSynthesis.speak(u);
+  } catch (e) {}
+}
 function say(text, my) {
   return new Promise(res => {
     if (my !== run) return res();
     // fallback timer: some tablets never fire "end"
-    const t = setTimeout(res, 1200 + text.length * 75);
+    const t = setTimeout(res, 1500 + text.length * 80);
     if (!hasTTS) return;
     try {
       const u = new SpeechSynthesisUtterance(text);
       if (VOICE) u.voice = VOICE;
-      u.lang = VOICE ? VOICE.lang : "en-US"; u.rate = .92; u.pitch = 1.05;
+      u.lang = VOICE ? VOICE.lang : "en-US"; u.rate = .92; u.pitch = 1.05; u.volume = 1;
       u.onend = u.onerror = () => { clearTimeout(t); setTimeout(res, 250); };
+      keep.push(u); if (keep.length > 30) keep.splice(0, 10);
+      spoke = true;
+      speechSynthesis.resume(); // Chrome sometimes leaves speech stuck "paused"
       speechSynthesis.speak(u);
     } catch (e) {}
   });
 }
 const wait = (ms, my) => new Promise(r => setTimeout(r, my === run ? ms : 0));
-const hush = () => { run++; try { hasTTS && speechSynthesis.cancel(); } catch (e) {} if (audio) { audio.pause(); audio = null; } };
+// stop talking, but never cancel the silent unlock word before the first real line
+const hush = () => { run++; try { if (hasTTS && spoke && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {} if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; } };
 let audio = null;
 
 /* little sounds (same mute switch as the Playground's sounds) */
@@ -289,7 +307,7 @@ function show() {
     <button class="open-btn">Open it!</button></div>`;
   $(".buddy .body").classList.add("hop");
   $(".x").onclick = close;
-  $(".open-btn").onclick = $(".buddy").onclick = () => openIt();
+  $(".open-btn").onclick = $(".buddy").onclick = () => { unlock(); openIt(); };
   tone(880, .12, "sine", .08, 1.5); tone(1320, .14, "sine", .07, 1.3, .12);
 }
 
@@ -361,12 +379,12 @@ function playNote(file, list) {
   };
   const url = new URL(file, VOICE_DIR).href;
   // play from a downloaded copy, so it also works on the plane once it has been heard (or saved) with internet
-  audio = new Audio();
+  audio = player;
   const a = audio;
   a.onended = done; a.onerror = () => { if (my === run) { $(".line").textContent = "Dad's voice note needs internet the first time."; done(); } };
   fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); })
-    .then(b => { if (a !== audio) return; a.src = URL.createObjectURL(b); return a.play(); })
-    .catch(() => { if (a !== audio) return; a.src = url; a.play().catch(() => {}); });
+    .then(b => { if (a !== audio || my !== run) return; a.src = URL.createObjectURL(b); return a.play(); })
+    .catch(() => { if (a !== audio || my !== run) return; a.src = url; a.play().catch(() => {}); });
 }
 
 function wire(list) {

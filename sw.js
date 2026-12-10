@@ -2,7 +2,7 @@
    Bump VERSION whenever you want phones to re-download everything.
    Same-site files: network first (fresh when online, quick fallback to the saved copy).
    Other sites (fonts, three.js on jsDelivr): cache first, since those URLs never change. */
-const VERSION = "pg-v12";
+const VERSION = "pg-v13";
 const CORE = ["./", "index.html", "play.html", "art.js", "dad.js", "games.js", "back.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/icon-maskable-512.png"];
 // the games that live here, plus the three.js files they load (best effort: one failure never blocks the rest)
