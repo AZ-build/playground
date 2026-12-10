@@ -12,6 +12,11 @@ Links like `playground/#speeder` open on that game; otherwise it opens on the la
 
 The old 3D Fabrication Lab still works at https://az-build.github.io/playground/lobby-classic/ (the "3D Lab" button).
 
+## Message from Dad
+When the Playground opens, a little envelope says "Dad sent you a message!" Tap it to hear a joke or fun fact
+read out loud, always ending with "Love you and miss you! Dad". Dad's own recordings go in `dad/voice/`
+named `1.m4a`, `2.m4a`, ... and play first. The heart button at the top opens it again.
+
 ## Files
 ```
 index.html          the game shelf (main page)
