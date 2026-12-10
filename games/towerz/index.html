@@ -99,6 +99,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .how svg{width:32px;height:32px;color:#2f7d86}
 .primary{width:100%;min-height:52px;border:0;border-radius:999px;background:linear-gradient(#ffe07a,#f0a62c);color:#2e1c00;font-weight:600;font-size:18px;box-shadow:0 4px 0 #b06d17}
 .primary[disabled]{opacity:.5}
+.secondary{width:100%;min-height:48px;margin-top:10px;border:2px solid #d9cbb2;border-radius:999px;background:transparent;color:#5a4a38;font-weight:600;font-size:16px}
+.secondary[hidden]{display:none}
 .best{font-weight:600;color:#2f7d86;margin-top:-6px}.best:empty{display:none}
 .small{font-size:13px;color:#7a6c5c;margin:12px 0 0;text-align:center}
 .prog{height:8px;border-radius:9px;background:#eadfcb;overflow:hidden;margin:0 0 16px}
@@ -170,7 +172,16 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     </ul>
     <div class="prog" id="prog"><i id="progBar"></i></div>
     <button class="primary" id="playBtn" disabled>Loading the island…</button>
+    <button class="secondary" id="newBtn" hidden>Start a new island</button>
     <p class="small">Prototype. Every island is generated fresh. Models: KayKit by Kay Lousberg (CC0).</p>
+  </div>
+</div>
+<div class="overlay" id="confirmOv" hidden>
+  <div class="card">
+    <h1>New island?</h1>
+    <p>Your current island and its saved progress will be replaced.</p>
+    <button class="primary" id="confirmNo">Keep playing</button>
+    <button class="secondary" id="confirmYes">Start a new island</button>
   </div>
 </div>
 <div class="overlay" id="endOv" hidden>
@@ -207,7 +218,12 @@ Promise.all([
 async function main(THREE, {OrbitControls}, {Water}, {Sky}, {EffectComposer}, {RenderPass}, {UnrealBloomPass}, {ShaderPass}, {OutputPass}, {ImprovedNoise}, {mergeGeometries}, {GLTFLoader}, SkeletonUtils) {
 
 // ---------- utilities ----------
-const seed = (Math.random() * 1e9) | 0;
+// a saved run rebuilds the same island from its seed; "New island" clears the save first
+const SAVE_KEY = 'towerz-save-v1';
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (sessionStorage.getItem('towerz-new')){ sessionStorage.removeItem('towerz-new'); saved = null; } } catch (e) { saved = null; }
+if (saved && (saved.v !== 1 || !Number.isFinite(saved.seed))) saved = null;
+const seed = saved ? saved.seed : (Math.random() * 1e9) | 0;
 const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const rand = rng(seed);
 const pickR = a => a[(rand()*a.length)|0];
@@ -639,13 +655,13 @@ const moatWaterGeo = new THREE.CylinderGeometry(1.12,1.12,.06,6);
 const MOAT_FLOOR = .06, MOAT_WATER = .32;
 const moats = [];
 const dirt = new THREE.Color(.62,.47,.33);
-function digMoat(t){
+function digMoat(t, quiet){
   clearDeco(t); t.moat = true; setTileTop(t, MOAT_FLOOR, dirt);
   const w = new THREE.Mesh(moatWaterGeo, moatMat); w.position.set(t.x, MOAT_FLOOR-.05, t.z); w.visible = false; w.userData.tile = t; w.receiveShadow = true;
   structRoot.add(w); t.moatObj = w;
   moats.push({t, w, level:0, delay:0});
   dust(t.x, t.top, t.z, 14, 0x8a6a48, 2);
-  floodCheck(t);
+  floodCheck(quiet ? null : t);
 }
 function fillMoat(t){
   t.moat = false; t.wet = false; setTileTop(t, t.top, new THREE.Color(1,1,1));
@@ -919,7 +935,7 @@ function tap(t){
   if (S.gold < c){ flashTile(t,false); toast(`Need ${c} gold. Hold off a wave to earn more.`); return; }
   S.gold -= c; flashTile(t,true); clearProps(t);
   if (tool === 'moat') digMoat(t); else { placeStruct(t, tool); computeField(); }
-  hud();
+  hud(); saveGame();
 }
 
 // ---------- selected building card: upgrade, repair, sell ----------
@@ -951,12 +967,12 @@ function drawSel(){
   sell.hidden = city; if (!city) sell.textContent = `Sell · +${Math.floor(s.spent*.5)}`;
 }
 $('#selClose').addEventListener('click', closeSel);
-$('#upBtn').addEventListener('click', () => { const s = sel; if (!s) return; const c = upCost(s); if (S.gold < c) return; S.gold -= c; upgradeStruct(s); computeField(); hud(); drawSel(); });
-$('#repBtn').addEventListener('click', () => { const s = sel; if (!s) return; const c = repairCost(s); if (!c || S.gold < c) return; S.gold -= c; repair(s); hud(); drawSel(); });
+$('#upBtn').addEventListener('click', () => { const s = sel; if (!s) return; const c = upCost(s); if (S.gold < c) return; S.gold -= c; upgradeStruct(s); computeField(); hud(); drawSel(); saveGame(); });
+$('#repBtn').addEventListener('click', () => { const s = sel; if (!s) return; const c = repairCost(s); if (!c || S.gold < c) return; S.gold -= c; repair(s); hud(); drawSel(); saveGame(); });
 $('#sellBtn').addEventListener('click', () => {
   const s = sel; if (!s) return;
-  if (s.type === 'moat'){ fillMoat(s.tile); toast('Moat filled in'); closeSel(); return; }
-  const back = Math.floor(s.spent*.5); S.gold += back; removeStruct(s.tile, true); toast(`Sold for ${back} gold`); closeSel(); hud();
+  if (s.type === 'moat'){ fillMoat(s.tile); toast('Moat filled in'); closeSel(); saveGame(); return; }
+  const back = Math.floor(s.spent*.5); S.gold += back; removeStruct(s.tile, true); toast(`Sold for ${back} gold`); closeSel(); hud(); saveGame();
 });
 function damagedAll(){ const list = []; for (const t of landT) if (t.struct && t.struct.hp < t.struct.maxHp) list.push(t.struct); return list; }
 $('#repAll').addEventListener('click', () => {
@@ -1001,10 +1017,10 @@ function endWave(){
   const built = growCity(S.wave % 3 === 0 ? 2 : 1);
   banner(`Wave ${S.wave} held`, `+${income+bonus} gold. ${built.length ? 'The city builds: ' + built.join(', ') : 'No room left for the city to grow'}.`, 3200);
   boats.forEach((b,i) => b.target = i < activeSpawns(S.wave+1).length);
-  hud();
+  hud(); saveGame();
 }
 function endGame(){
-  if (S.over) return; S.over = true; closeSel();
+  if (S.over) return; S.over = true; closeSel(); clearSave();
   const held = Math.max(0, S.wave-1);
   if (held > best){ best = held; try { localStorage.setItem('towerz-best', best); } catch (e) {} }
   $('#endTitle').textContent = 'The castle fell';
@@ -1047,9 +1063,9 @@ $('#menuBtn').addEventListener('click', () => { const on = panel.classList.toggl
 $('#qBtn').addEventListener('click', () => setQuality(!Q.high));
 $('#tBtn').addEventListener('click', () => { Q.tilt = !Q.tilt; $('#tVal').textContent = Q.tilt ? 'On' : 'Off'; tilt.enabled = Q.tilt; });
 $('#sBtn').addEventListener('click', () => { S.speed = S.speed===1 ? 2 : 1; $('#sVal').textContent = S.speed+'x'; });
-$('#hBtn').addEventListener('click', () => { closeMenu(); $('#playBtn').textContent = 'Back to the island'; $('#intro').hidden = false; });
-$('#nBtn').addEventListener('click', () => location.reload());
-$('#againBtn').addEventListener('click', () => location.reload());
+$('#hBtn').addEventListener('click', () => { closeMenu(); $('#playBtn').textContent = 'Back to the island'; $('#newBtn').hidden = true; $('#intro').hidden = false; });
+$('#nBtn').addEventListener('click', () => askNew());
+$('#againBtn').addEventListener('click', () => newIsland());
 
 // ---------- post processing ----------
 const Q = {high:true, tilt:false};
@@ -1134,12 +1150,70 @@ function frame(){
   if (S.playing && !fpsChecked && location.hash !== '#full'){ playClock += raw; if (playClock > 1.5){ fpsAcc += raw; fpsN++; } if (playClock > 5.5){ fpsChecked = true; const fps = fpsN/fpsAcc; if (fps < 28 && Q.high){ setQuality(false); toast('Switched to Lite graphics for smoother play'); } } }
   requestAnimationFrame(frame);
 }
+// ---------- save and continue ----------
+// Saved on this device after every wave, every build, and whenever the app is hidden or closed.
+// Mid-wave, the save holds your buildings as they are but rewinds the wave counter, so Continue replays that wave.
+let leaving = false;
+function saveGame(){
+  if (!S.playing || S.over || leaving) return;
+  const st = [], cty = [], rub = [], mo = [];
+  for (const t of landT){
+    const s = t.struct;
+    if (s && s.type === 'city') cty.push([t.q, t.r, s.ctype, Math.round(s.hp)]);
+    else if (s) st.push([t.q, t.r, s.type, s.level, s.spent, Math.round(s.hp), +(t.wallAng||0).toFixed(3)]);
+    if (t.rubble) rub.push([t.q, t.r]);
+    if (t.moat) mo.push([t.q, t.r]);
+  }
+  const data = {v:1, seed, wave:S.inWave ? S.wave-1 : S.wave, gold:S.gold, kills:S.kills, growthIdx, speed:S.speed, city:cty, structs:st, rubble:rub, moats:mo, at:Date.now()};
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function newIsland(){ leaving = true; clearSave(); try { sessionStorage.setItem('towerz-new', '1'); } catch (e) {} location.reload(); }
+function askNew(){
+  closeMenu();
+  if (!S.playing || S.wave === 0) return newIsland();
+  $('#confirmOv').hidden = false;
+}
+$('#confirmYes').addEventListener('click', newIsland);
+$('#confirmNo').addEventListener('click', () => $('#confirmOv').hidden = true);
+function loadGame(d){
+  const T = (q,r) => tmap.get(K(q,r));
+  // clear the starting houses, then rebuild the saved city
+  for (const s of city.slice()){ if (s.ctype === 'castle') continue; structRoot.remove(s.obj); city.splice(city.indexOf(s),1); s.tile.struct = null; s.tile.city = false; }
+  for (const [q,r,ct,hp] of d.city){ const t = T(q,r); if (!t || !CITY_TYPES[ct]) continue; if (ct === 'castle'){ castle.hp = clamp(hp, 1, castle.maxHp); continue; } clearProps(t); const s = addCity(t, ct, true); s.hp = clamp(hp, 1, s.maxHp); }
+  for (const [q,r] of d.rubble){ const t = T(q,r); if (!t || t.struct) continue; clearProps(t); clearDeco(t); const rb = meshOf(GEO.building_destroyed); rb.position.set(t.x, t.top, t.z); rb.rotation.y = rand()*6; rb.userData.tile = t; structRoot.add(rb); t.rubble = rb; }
+  for (const [q,r] of d.moats){ const t = T(q,r); if (t && t.land && !t.struct && !t.moat){ clearProps(t); digMoat(t, true); } }
+  for (const [q,r,type,level,spent,hp,ang] of d.structs){
+    const t = T(q,r); if (!t || t.struct || t.moat || !STATS[type] || !STATS[type].kind) continue;
+    clearProps(t); placeStruct(t, type); t.wallAng = ang;
+    const s = t.struct; s.level = clamp(level|0, 1, STATS[type].max); s.spent = spent; s.maxHp = STATS[type].hp[s.level-1]; s.hp = clamp(hp, 1, s.maxHp);
+    if (isTower(s)) s.range = LV(s,'range') + (t.h||0)*1.1;
+    setVisual(s); if (s.building > 0) s.vis.visible = false;
+  }
+  for (const t of landT) refreshWall(t);
+  rangeFade = 0;
+  growthIdx = d.growthIdx|0; S.wave = d.wave|0; S.gold = d.gold|0; S.kills = d.kills|0;
+  if (d.speed === 2){ S.speed = 2; $('#sVal').textContent = '2x'; }
+  computeField(); floodCheck(null);
+  boats.forEach((b,i) => b.target = i < activeSpawns(S.wave+1).length);
+}
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveGame(); });
+addEventListener('pagehide', saveGame);
+setInterval(saveGame, 15000);
+
+if (saved){ try { loadGame(saved); } catch (e) { console.error(e); saved = null; clearSave(); } }
 hud();
-boats[0] && (boats[0].target = true);
+if (!saved) boats[0] && (boats[0].target = true);
 requestAnimationFrame(frame);
 if (best) $('#bestLine').textContent = `Your best: ${best} waves held`;
-const pb = $('#playBtn'); pb.disabled = false; pb.textContent = 'Defend the island'; $('#prog').style.display = 'none';
-pb.addEventListener('click', () => { $('#intro').hidden = true; if (!S.playing){ S.playing = true; toast('Build walls and towers, then start the wave. Tap any building to upgrade or repair it.'); } });
+const pb = $('#playBtn'); pb.disabled = false; $('#prog').style.display = 'none';
+pb.textContent = saved ? `Continue · wave ${saved.wave + 1}` : 'Defend the island';
+$('#newBtn').hidden = !saved;
+$('#newBtn').addEventListener('click', newIsland);
+pb.addEventListener('click', () => {
+  $('#intro').hidden = true;
+  if (!S.playing){ S.playing = true; toast(saved ? `Welcome back. Wave ${S.wave + 1} is next.` : 'Build walls and towers, then start the wave. Tap any building to upgrade or repair it.'); }
+});
 window.__T = {S, enemies, city, towers, tiles, startWave, tap, tmap, K, castle:() => castle, upgradeStruct, spawnEnemy, spawns};
 setInterval(() => { if (sel) drawSel(); }, 300);
 }

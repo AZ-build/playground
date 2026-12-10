@@ -4,7 +4,7 @@
    Other sites (three.js on jsdelivr, Google Fonts): saved copy first.
    Cache Storage is shared across az-build.github.io, so only ever delete caches starting with "towerz-".
    Bump VERSION to make phones re-download everything. */
-const VERSION = "towerz-v2";
+const VERSION = "towerz-v3";
 const OWN = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
   "assets/m_axe.js", "assets/m_blade.js", "assets/m_kit.js", "assets/m_minion.js", "assets/m_warrior.js",
