@@ -49,9 +49,30 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .wavebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b06d17,0 6px 14px rgba(0,0,0,.3)}
 .wavebtn[disabled]{background:var(--glass);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.22);border:1px solid var(--line);cursor:default}
 .wavebtn svg{width:18px;height:18px}
-.tools{pointer-events:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:min(100%,470px);border-radius:24px;padding:6px}
-.tool{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px;border-radius:18px;border:0;background:transparent;font-weight:500;font-size:13px;min-height:64px}
-.tool svg{width:30px;height:30px}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.row[hidden]{display:none}
+.repall{pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:48px;padding:10px 16px;border-radius:999px;border:0;font-weight:600;font-size:15px;color:#10301a;background:linear-gradient(#b9f09a,#6fcf5a);box-shadow:0 4px 0 #3f8f35,0 10px 22px rgba(0,0,0,.3)}
+.repall svg{width:18px;height:18px}
+.repall.poor{filter:saturate(.3);opacity:.85}
+.repall[hidden]{display:none}
+.sel{pointer-events:auto;width:min(100%,470px);border-radius:22px;padding:12px 14px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.22);display:grid;gap:7px}
+.sel[hidden]{display:none}
+.selHead{display:flex;align-items:center;gap:10px}
+.selHead b{font-size:18px}
+.selHead span{color:var(--gold);font-weight:600;flex:1}
+.x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.1);font-size:22px;line-height:1}
+.sel .meter{height:9px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.sel .meter[hidden]{display:none}
+.sel .fill{height:100%;background:linear-gradient(90deg,#69d36a,#a6e36b)}
+.sel small{font-size:14px;opacity:.9}
+.selBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.selBtns button{min-height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.1);font-weight:600;font-size:15px;white-space:nowrap}
+.selBtns button[hidden]{display:none}
+.selBtns button.gold{background:linear-gradient(#ffe07a,#f0a62c);color:#2e1c00;border:0}
+.selBtns button:disabled{opacity:.45}
+.tools{pointer-events:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;width:min(100%,470px);border-radius:24px;padding:5px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 1px 6px;border-radius:16px;border:0;background:transparent;font-weight:500;font-size:12px;min-height:64px}
+.tool svg{width:28px;height:28px}
 .tool .cost{font-size:13px;color:var(--gold);font-weight:600}
 .tool[aria-pressed=true]{background:rgba(255,208,96,.18);box-shadow:inset 0 0 0 2px var(--gold)}
 .tool.poor .cost{color:#ff8f7f}
@@ -78,6 +99,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .how svg{width:32px;height:32px;color:#2f7d86}
 .primary{width:100%;min-height:52px;border:0;border-radius:999px;background:linear-gradient(#ffe07a,#f0a62c);color:#2e1c00;font-weight:600;font-size:18px;box-shadow:0 4px 0 #b06d17}
 .primary[disabled]{opacity:.5}
+.best{font-weight:600;color:#2f7d86;margin-top:-6px}.best:empty{display:none}
 .small{font-size:13px;color:#7a6c5c;margin:12px 0 0;text-align:center}
 .prog{height:8px;border-radius:9px;background:#eadfcb;overflow:hidden;margin:0 0 16px}
 .prog i{display:block;height:100%;width:0;background:#2f7d86;transition:width .2s}
@@ -98,7 +120,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     </div>
     <div class="chip" id="goldChip" title="Gold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f6c343" stroke="#a8741a" stroke-width="2"/><path d="M12 7v10M9.5 9.5h4a1.6 1.6 0 010 3.2h-3a1.6 1.6 0 000 3.2h4" stroke="#8a5a10" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span id="gold">0</span></div>
     <div class="chip" id="cityChip" title="City buildings"><svg viewBox="0 0 24 24"><path d="M3 20V11l5-4 5 4v9zM13 20v-6l4-3 4 3v6z" fill="#ffd9a8" stroke="#b0602a" stroke-width="1.4" stroke-linejoin="round"/></svg><span id="city">0</span></div>
-    <div class="chip" title="Wave"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="#e9eef5" stroke="#e9eef5" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="wave">0/12</span></div>
+    <div class="chip" title="Wave"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="#e9eef5" stroke="#e9eef5" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="wave">Wave 0</span></div>
   </div>
   <button class="iconbtn" id="menuBtn" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
@@ -116,23 +138,33 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 <div class="hurt" id="hurt"></div>
 
 <div class="bottom">
-  <button class="wavebtn" id="waveBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span id="waveTxt">Start wave 1</span></button>
+  <div class="sel" id="sel" hidden>
+    <div class="selHead"><b id="selName"></b><span id="selLvl"></span><button class="x" id="selClose" aria-label="Close">×</button></div>
+    <div class="meter" id="selMeter"><div class="fill" id="selHp"></div></div>
+    <small id="selInfo"></small>
+    <div class="selBtns"><button id="upBtn" class="gold">Upgrade</button><button id="repBtn">Repair</button><button id="sellBtn">Sell</button></div>
+  </div>
+  <div class="row" id="waveRow">
+    <button class="wavebtn" id="waveBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span id="waveTxt">Start wave 1</span></button>
+    <button class="repall" id="repAll" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5a4 4 0 00-5 5L4 16l4 4 5.5-5.5a4 4 0 005-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><span id="repTxt">Repair all</span></button>
+  </div>
   <div class="tools" id="tools">
-    <button class="tool" data-tool="wall" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 27V11h4V7h4v4h4V7h4v4h4V7h4v20z"/><path d="M4 17h24M4 22h24M11 17v5M21 17v5M16 22v5M16 11v6"/></svg>Wall<span class="cost">10</span></button>
+    <button class="tool" data-tool="palisade" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 28V10l2-4 2 4v18M14 28V10l2-4 2 4v18M23 28V10l2-4 2 4v18M3 14h26M3 22h26"/></svg>Palisade<span class="cost">6</span></button>
+    <button class="tool" data-tool="wall" aria-pressed="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 27V11h4V7h4v4h4V7h4v4h4V7h4v20z"/><path d="M4 17h24M4 22h24M11 17v5M21 17v5M16 22v5M16 11v6"/></svg>Wall<span class="cost">14</span></button>
     <button class="tool" data-tool="moat" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12c3-3 5-3 8 0s5 3 8 0 5-3 10 0"/><path d="M3 19c3-3 5-3 8 0s5 3 8 0 5-3 10 0"/><path d="M3 26c3-3 5-3 8 0s5 3 8 0 5-3 10 0"/></svg>Moat<span class="cost">15</span></button>
     <button class="tool" data-tool="archer" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 2v5M16 3h5l-2 2 2 2h-5"/><path d="M7 15l9-8 9 8z"/><path d="M10 15v13h12V15"/><path d="M14 28v-5h4v5"/></svg>Archer<span class="cost">50</span></button>
-    <button class="tool" data-tool="catapult" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 28V16h20v12z"/><path d="M10 16l12-10"/><circle cx="23.5" cy="5" r="2.5"/></svg>Catapult<span class="cost">90</span></button>
-    <button class="tool" data-tool="sell" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 26L18 14"/><path d="M15 6l11 11-3 3-11-11z"/><path d="M21 4l7 7"/></svg>Clear<span class="cost">+50%</span></button>
+    <button class="tool" data-tool="frost" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 3v26M5 9.5l22 13M5 22.5l22-13M12 5l4 3 4-3M12 27l4-3 4 3"/></svg>Frost<span class="cost">70</span></button>
+    <button class="tool" data-tool="catapult" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 28V16h20v12z"/><path d="M10 16l12-10"/><circle cx="23.5" cy="5" r="2.5"/></svg>Catapult<span class="cost">100</span></button>
   </div>
 </div>
 
 <div class="overlay" id="intro">
   <div class="card" id="introCard">
     <h1>Towerz</h1>
-    <p>Skeleton raiders are rowing for your island. Keep the castle standing for 12 waves while your city grows.</p>
+    <p>Skeleton raiders row in, wave after wave, and they never stop. Every wave is bigger and smarter than the last. How long can your castle stand?</p><p id="bestLine" class="best"></p>
     <ul class="how">
       <li><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 28V12h4V8h4v4h6V8h4v4h4v16h-8v-6h-6v6z"/></svg><span><b>The castle is the city's heart.</b> Raiders smash houses first, then the castle. If the castle bar at the top hits zero, the city falls.</span></li>
-      <li><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 26V14l10-8 10 8v12z"/><path d="M16 26v-8"/></svg><span>Every wave you survive, the city builds something new and pays you more gold.</span></li>
+      <li><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 26V14l10-8 10 8v12z"/><path d="M16 26v-8"/></svg><span><b>Tap any building</b> to upgrade it (up to three stars), repair it, or sell it. Brutes hunt your towers, rogues climb walls, necromancers blast from range.</span></li>
       <li><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 14c3-3 5-3 8 0s5 3 8 0 5-3 10 0M3 22c3-3 5-3 8 0s5 3 8 0 5-3 10 0"/></svg><span><b>Moats only flood when they connect to the sea.</b> Dig from the shore inland. Flooded moats slow raiders to a crawl.</span></li>
       <li><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 20l-4-4 4-4M23 12l4 4-4 4M5 16h22"/></svg><span>Drag to move, pinch to zoom, twist two fingers to turn. Tap a tile to build.</span></li>
     </ul>
@@ -143,7 +175,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </div>
 <div class="overlay" id="endOv" hidden>
   <div class="card">
-    <h1 id="endTitle">The city held</h1>
+    <h1 id="endTitle">The castle fell</h1>
     <p id="endText"></p>
     <button class="primary" id="againBtn">Play a new island</button>
   </div>
@@ -189,8 +221,8 @@ const STEP = 2;                             // distance between neighbouring til
 // models ship as base64 inside small JS modules so the page can load them from its own files
 const loader = new GLTFLoader();
 let done = 0;
-const names = ['kit','minion','warrior','blade','axe'];
-const [kit, minionG, warriorG, bladeG, axeG] = await Promise.all(names.map(async n => {
+const names = ['kit','minion','warrior','blade','axe','rogue','mage','staff'];
+const [kit, minionG, warriorG, bladeG, axeG, rogueG, mageG, staffG] = await Promise.all(names.map(async n => {
   const mod = await import(new URL('assets/m_' + n + '.js', location.href).href);
   const bin = atob(mod.default), u8 = new Uint8Array(bin.length);
   for (let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
@@ -387,63 +419,94 @@ for (let i=0;i<9;i++){
 // ---------- structures (player + city) ----------
 const structRoot = new THREE.Group(); scene.add(structRoot);
 const STATS = {
-  wall:{cost:10,hp:180,name:'Wall'},
-  moat:{cost:15,name:'Moat'},
-  archer:{cost:50,hp:200,name:'Archer tower',range:5.4,rate:.65,dmg:12},
-  catapult:{cost:90,hp:240,name:'Catapult tower',range:7,rate:2.3,dmg:38,splash:1.8},
+  palisade:{cost:6, name:'Palisade', kind:'wall', max:2, hp:[70,140]},
+  wall:{cost:14, name:'Stone wall', kind:'wall', max:3, hp:[180,320,520]},
+  moat:{cost:15, name:'Moat'},
+  archer:{cost:50, name:'Archer tower', kind:'tower', max:3, hp:[200,260,330], range:[5.4,6.1,6.8], rate:[.65,.52,.42], dmg:[12,19,27], shots:[1,1,2]},
+  frost:{cost:70, name:'Frost tower', kind:'tower', max:3, hp:[180,230,290], range:[4.4,5.1,5.8], rate:[.5,.5,.5], dmg:[3,6,10], slow:[.6,.48,.36]},
+  catapult:{cost:100, name:'Catapult tower', kind:'tower', max:3, hp:[240,300,380], range:[7,7.6,8.3], rate:[2.3,2.05,1.8], dmg:[38,62,95], splash:[1.8,2.2,2.6]},
 };
+const LV = (s, k) => STATS[s.type][k][s.level-1];
+const isWall = s => s && STATS[s.type]?.kind === 'wall';
+const isTower = s => s && STATS[s.type]?.kind === 'tower';
+const upCost = s => s.level >= STATS[s.type].max ? 0 : Math.round(STATS[s.type].cost * (s.level === 1 ? .9 : 1.5));
 const towers = [];
-function wallMesh(t){
-  const links = nbrs(t).filter(n => n.struct && ['wall','archer','catapult'].includes(n.struct.type));
+// a short fence run from the tile centre out to one edge (+x), used for palisades
+GEO.halfFence = (() => { const g = GEO.fence_wood_straight.clone(); g.translate(1,0,0); g.rotateY(Math.PI/2); g.scale(.95,1.25,1); g.translate(.5,0,0); return g; })();
+const crystalGeo = new THREE.OctahedronGeometry(.32, 0);
+const crystalMat = new THREE.MeshStandardMaterial({color:0xaef3ff, emissive:0x46d6ff, emissiveIntensity:2.2, roughness:.2, transparent:true, opacity:.92});
+const STAR = (() => { const tex = []; for (let l=1;l<=3;l++){ const c = document.createElement('canvas'); c.width = 128; c.height = 40; const g = c.getContext('2d'); g.font = '700 34px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(40,24,0,.85)'; const s = '★'.repeat(l); g.strokeText(s,64,22); g.fillStyle = '#ffd060'; g.fillText(s,64,22); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; tex.push(new THREE.SpriteMaterial({map:t, depthTest:false, transparent:true})); } return tex; })();
+function linkMesh(t, level){
+  const s = t.struct, pal = s.type === 'palisade';
+  const links = nbrs(t).filter(n => n.struct && (isWall(n.struct) || isTower(n.struct)));
   const g = new THREE.Group();
-  const half = a => { const m = meshOf(GEO.halfWall); m.rotation.y = a; g.add(m); };
+  const half = a => { const m = meshOf(pal ? GEO.halfFence : GEO.halfWall); m.rotation.y = a; g.add(m); };
   const angTo = n => Math.atan2(-(n.z-t.z), n.x-t.x);
-  if (!links.length){ const m = meshOf(GEO.wall_straight); m.rotation.y = t.wallAng ?? 0; g.add(m); }
+  if (!links.length){ const a = t.wallAng ?? 0; half(a); half(a+Math.PI); }
   else if (links.length === 1){ const a = angTo(links[0]); half(a); half(a+Math.PI); }
-  else { links.forEach(n => half(angTo(n))); const p = meshOf(GEO.building_tower_base_blue); p.scale.set(.5,.78,.5); g.add(p); }
+  else { links.forEach(n => half(angTo(n))); if (!pal){ const p = meshOf(GEO.building_tower_base_blue); p.scale.set(.5,.78,.5); g.add(p); } }
+  if (!pal && level >= 2){ const f = meshOf(level === 3 ? GEO.flag_blue : GEO.flag_yellow); f.scale.setScalar(2.2); f.position.y = 1.15*(1 + (level-1)*.15); g.add(f); }
+  g.scale.y = 1 + (level-1)*.15;
   return g;
 }
 function refreshWall(t){
-  if (!t.struct || t.struct.type !== 'wall') return;
-  const s = t.struct, old = s.obj.children[0]; s.obj.remove(old);
-  s.obj.add(wallMesh(t));
+  if (!t.struct || !isWall(t.struct)) return;
+  const s = t.struct; s.obj.remove(s.vis); s.vis = linkMesh(t, s.level); s.obj.add(s.vis);
 }
-function makeStructObj(t, type){
-  const g = new THREE.Group(); g.position.set(t.x, t.top, t.z); g.userData.tile = t;
-  const s = {type, hp:STATS[type]?.hp ?? 100, maxHp:STATS[type]?.hp ?? 100, obj:g, cd:0, tile:t};
-  if (type === 'wall') g.add(wallMesh(t));
-  else if (type === 'archer') g.add(meshOf(GEO.building_tower_A_blue));
-  else if (type === 'catapult'){
+function towerVisual(s){
+  const g = new THREE.Group(), L = s.level;
+  if (s.type === 'archer') g.add(meshOf(L === 1 ? GEO.building_tower_A_blue : GEO.building_tower_B_blue));
+  else if (s.type === 'frost'){
+    g.add(meshOf(L === 1 ? GEO.building_tower_A_green : GEO.building_tower_B_green));
+    const c = new THREE.Mesh(crystalGeo, crystalMat); c.position.y = L === 1 ? 2.6 : 2.95; c.scale.setScalar(1 + (L-1)*.25); g.add(c); s.crystal = c;
+  } else {
     g.add(meshOf(GEO.catBase));
     const tur = meshOf(GEO.catTurret); tur.position.copy(GEO.catTurret.userData.pivot);
     const arm = meshOf(GEO.catArm); arm.position.copy(GEO.catArm.userData.pivot).sub(GEO.catTurret.userData.pivot);
-    tur.add(arm); g.add(tur); s.top = tur; s.arm = arm;
+    tur.add(arm); g.add(tur); s.top = tur; s.arm = arm; g.scale.setScalar(1 + (L-1)*.07);
   }
-  return s;
+  if (L >= 2){ const st = new THREE.Sprite(STAR[L-1]); st.scale.set(1.1,.34,1); st.position.y = (s.type==='catapult' ? 2.3 : L === 1 ? 2.6 : 3.2) + (s.type==='frost' ? .55 : 0); st.renderOrder = 7; g.add(st); }
+  return g;
+}
+function setVisual(s){
+  if (s.vis) s.obj.remove(s.vis);
+  s.vis = isWall(s) ? linkMesh(s.tile, s.level) : towerVisual(s);
+  s.obj.add(s.vis);
 }
 function placeStruct(t, type){
   clearDeco(t);
-  if (type === 'wall'){ const n = nbrs(t).find(n => n.struct && n.struct.type==='wall'); t.wallAng = n ? Math.atan2(-(n.z-t.z), n.x-t.x) : Math.floor(rand()*3)*Math.PI/3; }
-  const s = makeStructObj(t, type); t.struct = s;
-  if (type !== 'wall'){
-    s.range = STATS[type].range + (t.h||0)*1.1; towers.push(s); showRange(t, s.range);
-    // scaffolding first, then the tower pops in
-    const scaf = meshOf(GEO.building_scaffolding); scaf.scale.setScalar(.75); s.obj.children.forEach(c => c.visible = false); s.obj.add(scaf); s.building = .7; s.scaf = scaf;
+  if (STATS[type].kind === 'wall'){ const n = nbrs(t).find(n => n.struct && isWall(n.struct)); t.wallAng = n ? Math.atan2(-(n.z-t.z), n.x-t.x) : Math.floor(rand()*3)*Math.PI/3; }
+  const g = new THREE.Group(); g.position.set(t.x, t.top, t.z); g.userData.tile = t;
+  const s = {type, level:1, spent:STATS[type].cost, hp:STATS[type].hp[0], maxHp:STATS[type].hp[0], obj:g, cd:0, tile:t};
+  t.struct = s; setVisual(s);
+  if (isTower(s)){
+    s.range = LV(s,'range') + (t.h||0)*1.1; towers.push(s); showRange(t, s.range);
+    const scaf = meshOf(GEO.building_scaffolding); scaf.scale.setScalar(.75); s.vis.visible = false; g.add(scaf); s.building = .7; s.scaf = scaf;
   }
-  s.obj.scale.set(1,.01,1); s.grow = 0; structRoot.add(s.obj);
+  g.scale.set(1,.01,1); structRoot.add(g);
   for (const n of nbrs(t)) refreshWall(n);
   dust(t.x, t.top, t.z, 12, 0xd8cdb5);
+}
+function upgradeStruct(s){
+  s.level++; s.spent += upCost({...s, level:s.level-1});
+  const hp = STATS[s.type].hp[s.level-1]; s.maxHp = hp; s.hp = hp;
+  if (isTower(s)) s.range = LV(s,'range') + (s.tile.h||0)*1.1;
+  setVisual(s); s.obj.scale.y = .3;
+  if (isTower(s)) showRange(s.tile, s.range);
+  sparkle(s.tile.x, s.tile.top+1, s.tile.z); dust(s.tile.x, s.tile.top, s.tile.z, 10, 0xffe08a, 1.4, .1);
 }
 function removeStruct(t, quiet){
   const s = t.struct; if (!s) return;
   if (s.bar) scene.remove(s.bar.g);
   structRoot.remove(s.obj);
   const i = towers.indexOf(s); if (i>=0) towers.splice(i,1);
-  t.struct = null;
+  t.struct = null; if (sel === s) closeSel();
   for (const n of nbrs(t)) refreshWall(n);
   dust(t.x, t.top+.5, t.z, quiet ? 10 : 22, 0xa89f8e, 2);
   computeField();
 }
+const repairCost = s => Math.ceil(Math.max(0, s.maxHp - s.hp) * (s.type === 'city' ? (s.ctype === 'castle' ? .14 : .1) : isWall(s) ? .05 : .1));
+function repair(s){ s.hp = s.maxHp; const t = s.tile; dust(t.x, t.top+.4, t.z, 8, 0x9be27a, 1.2, .09); }
 
 // ---------- the city ----------
 const CITY_TYPES = {
@@ -521,30 +584,42 @@ function growCity(n){
   return built;
 }
 
-// ---------- pathing ----------
-function cost(t){ let c = t.moat ? (t.wet ? 4 : 2) : 1; if (t.struct && t.struct.type !== 'city') c += t.struct.type==='wall' ? 14 : 20; return c; }
+// ---------- pathing: three route maps, one per raider mind ----------
+// city: plain raiders head for houses and the castle, walls cost a lot so they go round when they can
+// hunt: brutes, mages and warlords go for towers and houses, and only bash a wall when it is truly in the way
+// sneak: rogues climb straight over walls and palisades
+const isCityS = s => s && s.type === 'city';
+const FIELDS = {
+  city:{target:t => isCityS(t.struct), extra:s => isWall(s) ? 14 : isTower(s) ? 20 : 0},
+  hunt:{target:t => isCityS(t.struct) || isTower(t.struct), extra:s => isWall(s) ? (s.type==='palisade' ? 4 : 7) : 0},
+  sneak:{target:t => isCityS(t.struct), extra:s => isWall(s) ? 1.5 : isTower(s) ? 20 : 0},
+};
 const passable = t => t.land && t.kind !== 'mountain';
 function computeField(){
-  for (const t of tiles) t.dist = Infinity;
-  const open = tiles.filter(t => t.struct && t.struct.type === 'city'); open.forEach(t => t.dist = 0);
-  const done = new Set();
-  while (open.length){
-    let b = 0; for (let i=1;i<open.length;i++) if (open[i].dist < open[b].dist) b = i;
-    const c = open.splice(b,1)[0]; if (done.has(c)) continue; done.add(c);
-    for (const n of nbrs(c)) if (passable(n) && !(n.struct && n.struct.type==='city')){ const nd = c.dist + (c.struct && c.struct.type==='city' ? .5 : cost(c)); if (nd < n.dist){ n.dist = nd; open.push(n); } }
+  for (const [key, F] of Object.entries(FIELDS)){
+    for (const t of tiles){ t.d = t.d || {}; t.d[key] = Infinity; }
+    const open = tiles.filter(F.target); open.forEach(t => t.d[key] = 0);
+    const done = new Set();
+    while (open.length){
+      let b = 0; for (let i=1;i<open.length;i++) if (open[i].d[key] < open[b].d[key]) b = i;
+      const c = open.splice(b,1)[0]; if (done.has(c)) continue; done.add(c);
+      const stepCost = F.target(c) ? .5 : (c.moat ? (c.wet ? 4 : 2) : 1) + (c.struct ? F.extra(c.struct) : 0);
+      for (const n of nbrs(c)) if (passable(n) && !F.target(n)){ const nd = c.d[key] + stepCost; if (nd < n.d[key]){ n.d[key] = nd; open.push(n); } }
+    }
   }
+  for (const t of tiles) t.dist = t.d.city;
 }
 computeField();
 
 // ---------- spawns and boats ----------
 const beach = landT.filter(t => t.kind==='beach' && t.hd >= R-5 && isFinite(t.dist) && isSeaSide(t));
 const spawns = [], a0 = rand()*6.283;
-for (let k=0;k<3;k++){
-  const ta = a0 + k*2.094; let best = null, bs = -1e9;
+for (const k of [0,2,4,1,3]){
+  const ta = a0 + k*1.2566; let best = null, bs = -1e9;
   for (const t of beach){ if (spawns.includes(t)) continue; let da = Math.abs(Math.atan2(t.z,t.x) - ta) % 6.283; if (da > Math.PI) da = 6.283-da; const s = -da*4 + t.hd*.1; if (s > bs){ bs = s; best = t; } }
   if (best){ best.spawn = true; clearDeco(best); spawns.push(best); }
 }
-for (const t of spawns){ const f = meshOf(GEO.flag_red); f.scale.setScalar(2.4); f.position.set(t.x+.5, t.top, t.z-.4); scene.add(f); }
+const flags = spawns.map(t => { const f = meshOf(GEO.flag_red); f.scale.setScalar(2.4); f.position.set(t.x+.5, t.top, t.z-.4); f.visible = false; scene.add(f); return f; });
 const boatGeo = (() => {
   const B = (w,h,d,x,y,z,col,rx=0,ry=0,rz=0,geo='box') => { const g = geo==='box' ? new THREE.BoxGeometry(w,h,d) : geo==='cyl' ? new THREE.CylinderGeometry(w,w,h,8) : new THREE.ConeGeometry(w,h,4); g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x,y,z); const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n*3); for (let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b;} g.setAttribute('color', new THREE.BufferAttribute(a,3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
   return mergeGeometries([B(.8,.3,2,0,.15,0,0x5c3b22), B(.32,.5,.5,0,.15,1.2,0x5c3b22,Math.PI/2,Math.PI/4,0,'cone'), B(.86,.05,1.9,0,.31,0,0x8a5a33), B(.04,1.7,0,0,1.1,0,0x3b2a1c,0,0,0,'cyl'), B(1.2,.95,.04,0,1.25,0,0x2c2c34), B(1.2,.14,.05,0,1.25,0,0xe8e2d0)]);
@@ -556,7 +631,7 @@ const boats = spawns.map(t => {
   const m = meshOf(boatGeo, boatMat); m.position.set(t.x + dx/L*2.8, 0, t.z + dz/L*2.8); m.rotation.y = Math.atan2(-dx,-dz); m.scale.setScalar(1.5); m.visible = false; scene.add(m);
   return {m, show:0, ph:rand()*6, target:false};
 });
-function activeSpawns(w){ return spawns.slice(0, Math.min(spawns.length, w<=1 ? 1 : w<=3 ? 2 : 3)); }
+function activeSpawns(w){ return spawns.slice(0, Math.min(spawns.length, w<=1 ? 1 : w<=3 ? 2 : w<=7 ? 3 : w<=12 ? 4 : 5)); }
 
 // ---------- moats: dig, then flood if linked to the sea ----------
 const moatMat = new THREE.MeshStandardMaterial({color:0x2c9fb2, transparent:true, opacity:.86, roughness:.06, metalness:.1, emissive:0x0a3a44, emissiveIntensity:.35});
@@ -611,10 +686,13 @@ function prepChar(g, weaponG, h){
   g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
   return {scene:g.scene, clips:g.animations, s, weapon:weaponG.scene};
 }
-const CH = {raider:prepChar(minionG, bladeG, .95), brute:prepChar(warriorG, axeG, 1.25)};
+const CH = {raider:prepChar(minionG, bladeG, .95), brute:prepChar(warriorG, axeG, 1.25), rogue:prepChar(rogueG, bladeG, .9), mage:prepChar(mageG, staffG, 1.0)};
 const ETYPES = {
-  raider:{ch:CH.raider, hp:40, speed:1.25, dps:14, gold:4},
-  brute:{ch:CH.brute, hp:150, speed:.8, dps:40, gold:12},
+  raider:{ch:CH.raider, name:'Raider', field:'city', hp:40, speed:1.25, dps:14, gold:3, scale:1, bar:1.25},
+  brute:{ch:CH.brute, name:'Brute', field:'hunt', hp:150, speed:.8, dps:42, gold:9, scale:1, bar:1.55},
+  rogue:{ch:CH.rogue, name:'Rogue', field:'sneak', hp:34, speed:1.75, dps:16, gold:5, scale:1, bar:1.2, climb:true},
+  mage:{ch:CH.mage, name:'Necromancer', field:'hunt', hp:70, speed:.85, dps:10, gold:8, scale:1, bar:1.3, ranged:4.8, bolt:22, rate:1.8},
+  warlord:{ch:CH.brute, name:'Warlord', field:'hunt', hp:900, speed:.62, dps:110, gold:60, scale:1.55, bar:2.4, boss:true},
 };
 const enemies = [];
 const barGeo = new THREE.PlaneGeometry(.7,.09);
@@ -632,16 +710,17 @@ function setBar(b, f, x, y, z){
 }
 function spawnEnemy(type, sp, hpMul){
   const d = ETYPES[type], m = SkeletonUtils.clone(d.ch.scene);
-  m.scale.setScalar(d.ch.s); m.position.set(sp.x, sp.top, sp.z);
+  m.scale.setScalar(d.ch.s * d.scale); m.position.set(sp.x, sp.top, sp.z);
   const hand = m.getObjectByName('handslot.r'); if (hand){ const w = d.ch.weapon.clone(); hand.add(w); }
-  const mats = []; m.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); mats.push(o.material); o.castShadow = Q.high; } });
+  const mats = []; m.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); mats.push(o.material); o.castShadow = Q.high; if (d.boss) o.material.color.multiplyScalar(.75); } });
   const mixer = new THREE.AnimationMixer(m);
   const act = n => { const c = d.ch.clips.find(c => c.name === n); return c ? mixer.clipAction(c) : null; };
-  const A = {run:act('Running_A'), hit:act('1H_Melee_Attack_Chop'), die:act('Death_A'), cheer:act('Cheer')};
+  const A = {run:act('Running_A'), hit:act('1H_Melee_Attack_Chop'), die:act('Death_A'), cheer:act('Cheer'), cast:act('Spellcast_Shoot') || act('1H_Melee_Attack_Chop')};
   if (A.die){ A.die.setLoop(THREE.LoopOnce); A.die.clampWhenFinished = true; }
   A.run && A.run.play(); if (A.run) A.run.time = rand();
   scene.add(m);
-  enemies.push({type, d, m, mats, mixer, A, cur:'run', tile:sp, next:null, t:0, hp:d.hp*hpMul, max:d.hp*hpMul, off:(rand()-.5)*.7, bar:makeBar(), flash:0, dead:false, die:0, vel:new V3(), last:m.position.clone()});
+  enemies.push({type, d, m, mats, mixer, A, cur:'run', tile:sp, next:null, t:0, hp:d.hp*hpMul, max:d.hp*hpMul, off:(rand()-.5)*.7, bar:makeBar(d.boss ? 1.8 : 1), flash:0, dead:false, die:0, vel:new V3(), last:m.position.clone(), slowT:0, slowF:1, cd:rand()});
+  if (d.boss){ banner('A warlord lands!', 'It hunts your towers. Focus fire!', 2600); }
 }
 function play(e, name){
   if (e.cur === name || !e.A[name]) return;
@@ -651,100 +730,142 @@ function play(e, name){
 const tileY = t => t.moat ? MOAT_FLOOR : t.top;
 function damage(e, amt){
   if (e.dead) return; e.hp -= amt; e.flash = .12;
-  if (e.hp <= 0){ e.dead = true; play(e, 'die'); S.gold += e.d.gold; sparkle(e.m.position.x, e.m.position.y, e.m.position.z); bump('#goldChip'); hud(); }
+  if (e.hp <= 0){ e.dead = true; play(e, 'die'); S.gold += e.d.gold; S.kills++; sparkle(e.m.position.x, e.m.position.y, e.m.position.z); bump('#goldChip'); hud(); }
 }
 function removeEnemy(e){ scene.remove(e.m); scene.remove(e.bar.g); e.mixer.stopAllAction(); e.mats.forEach(m => m.dispose()); enemies.splice(enemies.indexOf(e),1); }
 const _a = new V3(), _b = new V3();
 let lastWarn = 0;
+function hitStruct(t, amt){
+  const s = t.struct; if (!s) return;
+  s.hp -= amt; s.hitT = .15;
+  if (s.type === 'city'){ if (s.ctype === 'castle') hurt(); if (S.time - lastWarn > 6){ lastWarn = S.time; toast(s.ctype==='castle' ? 'The castle is under attack!' : `Raiders are smashing the ${CITY_TYPES[s.ctype].name.toLowerCase()}`); } hud(); }
+  else if (isTower(s) && S.time - lastWarn > 6){ lastWarn = S.time; toast(`Your ${STATS[s.type].name.toLowerCase()} is under attack`); }
+  if (s.hp <= 0){ if (s.type === 'city') destroyCity(t); else removeStruct(t); }
+}
 function stepEnemy(e, dt){
   e.mixer.update(dt);
   if (e.dead){ e.die += dt; e.bar.g.visible = false; if (e.die > 1.4) e.m.position.y -= dt*.6; if (e.die > 2.2) removeEnemy(e); return; }
   if (S.over){ play(e, 'cheer'); e.bar.g.visible = false; return; }
+  const F = e.d.field;
+  if (e.slowT > 0){ e.slowT -= dt; if (e.slowT <= 0) e.slowF = 1; }
+  const sm = e.slowF;
+  // necromancers stop and throw bolts at the closest tower or building in reach
+  if (e.d.ranged){
+    e.cd -= dt;
+    let tgt = null, bd = e.d.ranged;
+    for (const t of landT){ const s = t.struct; if (!s || !(isTower(s) || s.type === 'city')) continue; const d = Math.hypot(t.x-e.m.position.x, t.z-e.m.position.z); if (d < bd){ bd = d; tgt = t; } }
+    if (tgt){
+      play(e, 'cast'); const ty = Math.atan2(tgt.x-e.m.position.x, tgt.z-e.m.position.z); let df = ty - e.m.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); e.m.rotation.y += df*Math.min(1,dt*8);
+      if (e.cd <= 0){ e.cd = e.d.rate; const from = e.m.position.clone(); from.y += 1.1; const b = new THREE.Mesh(boltGeo, boltMat); b.position.copy(from); scene.add(b); shots.push({kind:'bolt', m:b, tgt, dmg:e.d.bolt*(1 + S.wave*.04)}); }
+      e.mixer.update(0); setBar(e.bar, e.hp/e.max, e.m.position.x, e.m.position.y + e.d.bar, e.m.position.z); flashE(e, dt); return;
+    }
+  }
   const cur = e.tile;
   if (!e.next){
-    let best = null, bd = cur.dist;
-    for (const n of nbrs(cur)) if ((passable(n) || (n.struct && n.struct.type==='city')) && n.dist < bd - 1e-6){ bd = n.dist; best = n; }
+    let best = null, bd = cur.d[F];
+    for (const n of nbrs(cur)) if ((passable(n) || n.struct) && n.d[F] < bd - 1e-6){ bd = n.d[F]; best = n; }
     if (!best) return;
     e.next = best; e.t = 0;
   }
   const nx = e.next;
+  const blocks = nx.struct && !(e.d.climb && isWall(nx.struct));
   let attacking = false;
-  if (nx.struct && e.t >= .32){
+  if (blocks && e.t >= .32){
     attacking = true; e.t = .32;
-    const s = nx.struct; s.hp -= e.d.dps*dt; s.hitT = .15;
-    if (s.type === 'city'){ if (s.ctype === 'castle'){ hurt(); } if (S.time - lastWarn > 6){ lastWarn = S.time; toast(s.ctype==='castle' ? 'The castle is under attack!' : `Raiders are smashing the ${CITY_TYPES[s.ctype].name.toLowerCase()}`); } hud(); }
+    hitStruct(nx, e.d.dps*(1 + S.wave*.03)*dt);
     if (rand() < dt*3) dust(nx.x, nx.top+.5, nx.z, 1, 0xb5ad9c, .8, .08);
-    if (s.hp <= 0){ if (s.type === 'city') destroyCity(nx); else removeStruct(nx); }
   } else {
-    const slow = (e.t < .5 ? cur : nx).moat ? ((e.t < .5 ? cur : nx).wet ? .35 : .75) : 1;
-    e.t += e.d.speed*slow*dt/STEP; if (nx.struct && e.t > .32) e.t = .32;
+    const on = e.t < .5 ? cur : nx;
+    const slow = on.moat ? (on.wet ? .35 : .75) : (e.d.climb && isWall(on.struct) ? .6 : 1);
+    e.t += e.d.speed*slow*sm*dt/STEP; if (blocks && e.t > .32) e.t = .32;
     if (e.t >= 1){ e.tile = nx; e.next = null; e.t = 0; }
-    e.A.run && (e.A.run.timeScale = .7 + slow*.5);
+    e.A.run && (e.A.run.timeScale = (.7 + slow*.5)*(.6 + sm*.4));
   }
   play(e, attacking ? 'hit' : 'run');
   const a = e.tile, b = e.next || e.tile, f = e.t;
   _a.set(a.x + (b.x-a.x)*f, 0, a.z + (b.z-a.z)*f);
   const dx = b.x-a.x, dz = b.z-a.z, L = Math.hypot(dx,dz) || 1;
   _a.x += -dz/L*e.off; _a.z += dx/L*e.off;
-  _a.y = f < .5 ? tileY(a) : tileY(b);
+  const on = f < .5 ? a : b;
+  _a.y = tileY(on) + (e.d.climb && isWall(on.struct) ? 1.05*on.struct.vis.scale.y : 0);
   const k = 1 - Math.exp(-9*dt);
   e.m.position.lerp(_a, k);
   e.vel.copy(e.m.position).sub(e.last).divideScalar(Math.max(dt,1e-4)); e.last.copy(e.m.position);
   if (L > .01 && e.next){ const ty = Math.atan2(dx,dz); let df = ty - e.m.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); e.m.rotation.y += df*k; }
-  const inWater = (f < .5 ? a : b).wet;
-  if (inWater && rand() < dt*5) dust(e.m.position.x, MOAT_WATER, e.m.position.z, 1, 0xd8f2f5, .6, .06);
-  e.flash = Math.max(0, e.flash-dt); for (const mt of e.mats) mt.emissive.setScalar(e.flash > 0 ? .8 : 0);
-  setBar(e.bar, e.hp/e.max, e.m.position.x, e.m.position.y + (e.type==='brute'?1.55:1.25), e.m.position.z);
+  if (on.wet && rand() < dt*5) dust(e.m.position.x, MOAT_WATER, e.m.position.z, 1, 0xd8f2f5, .6, .06);
+  if (e.slowT > 0 && rand() < dt*4) dust(e.m.position.x, e.m.position.y+.6, e.m.position.z, 1, 0xd8f6ff, .5, .05, -.3);
+  flashE(e, dt);
+  setBar(e.bar, e.hp/e.max, e.m.position.x, e.m.position.y + e.d.bar, e.m.position.z);
 }
+function flashE(e, dt){ e.flash = Math.max(0, e.flash-dt); for (const mt of e.mats){ if (e.flash > 0) mt.emissive.setScalar(.8); else if (e.slowT > 0) mt.emissive.setRGB(.05,.25,.4); else mt.emissive.setScalar(0); } }
 
-// ---------- projectiles ----------
+// ---------- projectiles and towers ----------
 const shots = [];
 const arrowGeo = (() => { const a = new THREE.CylinderGeometry(.02,.02,.55,4); a.rotateX(Math.PI/2); const h = new THREE.ConeGeometry(.045,.12,4); h.rotateX(Math.PI/2); h.translate(0,0,.32); return mergeGeometries([a.toNonIndexed(), h.toNonIndexed()]); })();
 const arrowMat = new THREE.MeshStandardMaterial({color:0x5a3b22});
+const boltGeo = new THREE.IcosahedronGeometry(.16, 0);
+const boltMat = new THREE.MeshStandardMaterial({color:0xc58aff, emissive:0x9a40ff, emissiveIntensity:3});
+const pulseGeo = new THREE.RingGeometry(.9, 1, 48).rotateX(-Math.PI/2);
+const pulses = [];
 function fire(s, e){
   const t = s.tile;
   if (s.type === 'archer'){
-    const m = new THREE.Mesh(arrowGeo, arrowMat); m.position.set(t.x+(rand()-.5)*.3, t.top+2.1, t.z+(rand()-.5)*.3); scene.add(m);
-    shots.push({kind:'arrow', m, e, dmg:STATS.archer.dmg});
+    const m = new THREE.Mesh(arrowGeo, arrowMat); m.position.set(t.x+(rand()-.5)*.3, t.top + (s.level>1 ? 2.5 : 2.1), t.z+(rand()-.5)*.3); scene.add(m);
+    shots.push({kind:'arrow', m, e, dmg:LV(s,'dmg')});
   } else {
     const from = new V3(); s.arm.getWorldPosition(from); from.y += .5;
     const to = e.m.position.clone().addScaledVector(e.vel, .95);
-    const m = meshOf(GEO.projectile_catapult); m.scale.setScalar(1.6); m.position.copy(from); scene.add(m);
-    shots.push({kind:'rock', m, from, to, u:0, T:.95});
+    const m = meshOf(GEO.projectile_catapult); m.scale.setScalar(1.6 + (s.level-1)*.3); m.position.copy(from); scene.add(m);
+    shots.push({kind:'rock', m, from, to, u:0, T:.95, dmg:LV(s,'dmg'), splash:LV(s,'splash')});
     s.armKick = 1;
   }
 }
 function stepShots(dt){
   for (let i=shots.length-1;i>=0;i--){
     const s = shots[i];
-    if (s.kind === 'arrow'){
-      const tgt = _b.copy(s.e.m.position); tgt.y += .55;
-      const d = tgt.clone().sub(s.m.position), L = d.length(), step = 20*dt;
-      if (L <= step || s.e.dead){ if (!s.e.dead) damage(s.e, s.dmg); scene.remove(s.m); shots.splice(i,1); continue; }
+    if (s.kind === 'arrow' || s.kind === 'bolt'){
+      const tgt = s.kind === 'arrow' ? _b.copy(s.e.m.position).add(new V3(0,.55,0)) : _b.set(s.tgt.x, s.tgt.top+1, s.tgt.z);
+      const d = tgt.clone().sub(s.m.position), L = d.length(), step = (s.kind === 'arrow' ? 20 : 9)*dt;
+      const gone = s.kind === 'arrow' ? s.e.dead : !s.tgt.struct;
+      if (L <= step || gone){
+        if (!gone){ if (s.kind === 'arrow') damage(s.e, s.dmg); else { hitStruct(s.tgt, s.dmg); dust(tgt.x, tgt.y, tgt.z, 6, 0xc58aff, 1.2, .08); } }
+        scene.remove(s.m); shots.splice(i,1); continue;
+      }
       s.m.position.addScaledVector(d, step/L); s.m.lookAt(tgt);
+      if (s.kind === 'bolt' && rand() < .5) dust(s.m.position.x, s.m.position.y-.1, s.m.position.z, 1, 0xb070ff, .2, .05, 0);
     } else {
       s.u += dt/s.T; const u = Math.min(1,s.u);
       s.m.position.lerpVectors(s.from, s.to, u); s.m.position.y += 4*2.6*u*(1-u); s.m.rotation.x += dt*8;
       if (u >= 1){
-        const sp = STATS.catapult.splash;
-        for (const e of enemies) if (!e.dead){ const d = e.m.position.distanceTo(s.to); if (d < sp) damage(e, STATS.catapult.dmg*(1-d/sp*.5)); }
+        for (const e of enemies) if (!e.dead){ const d = e.m.position.distanceTo(s.to); if (d < s.splash) damage(e, s.dmg*(1-d/s.splash*.5)); }
         const tl = nearestTile(s.to.x, s.to.z), wet = tl && tl.wet;
         dust(s.to.x, s.to.y, s.to.z, 16, wet ? 0xd8f2f5 : 0x9b8a70, 2.4, .13); dust(s.to.x, s.to.y, s.to.z, 5, 0xffb040, 1.4, .1);
         scene.remove(s.m); shots.splice(i,1);
       }
     }
   }
+  for (let i=pulses.length-1;i>=0;i--){ const p = pulses[i]; p.life += dt; const u = p.life/.6; p.m.scale.setScalar(.3 + u*p.r); p.m.material.opacity = .55*(1-u); if (u >= 1){ scene.remove(p.m); p.m.material.dispose(); pulses.splice(i,1); } }
 }
 function nearestTile(x, z){ const r = Math.round(z/HZ), q = Math.round(x/HX - r/2); return tmap.get(K(q,r)); }
 function stepTowers(dt){
   for (const s of towers){
+    if (s.crystal){ s.crystal.rotation.y += dt*1.5; s.crystal.position.y += Math.sin(S.time*2)*.002; }
     if (s.building > 0) continue;
-    s.cd -= dt; const t = s.tile; let best = null;
-    for (const e of enemies){ if (e.dead) continue; const d = Math.hypot(e.m.position.x-t.x, e.m.position.z-t.z); if (d < s.range && (!best || e.tile.dist < best.tile.dist)) best = e; }
+    s.cd -= dt; const t = s.tile;
+    const inRange = enemies.filter(e => !e.dead && Math.hypot(e.m.position.x-t.x, e.m.position.z-t.z) < s.range).sort((a,b) => a.tile.dist - b.tile.dist);
     if (s.arm){ s.armKick = Math.max(0, (s.armKick||0) - dt*2.5); s.arm.rotation.x = -Math.sin(Math.min(1,s.armKick)*Math.PI)*1.1; }
-    if (!best) continue;
+    if (!inRange.length) continue;
+    if (s.type === 'frost'){
+      if (s.cd <= 0){
+        s.cd = LV(s,'rate');
+        for (const e of inRange){ e.slowT = .8; e.slowF = Math.min(e.slowF, LV(s,'slow')); damage(e, LV(s,'dmg')); }
+        const m = new THREE.Mesh(pulseGeo, new THREE.MeshBasicMaterial({color:0x9fe8ff, transparent:true, opacity:.55, depthWrite:false})); m.position.set(t.x, t.top+.15, t.z); scene.add(m); pulses.push({m, life:0, r:s.range});
+      }
+      continue;
+    }
+    const best = inRange[0];
     if (s.top){ const ty = Math.atan2(best.m.position.x-t.x, best.m.position.z-t.z) + Math.PI; let df = ty - s.top.rotation.y; df = Math.atan2(Math.sin(df),Math.cos(df)); s.top.rotation.y += df*Math.min(1,dt*6); if (Math.abs(df) > .3) continue; }
-    if (s.cd <= 0){ fire(s, best); s.cd = STATS[s.type].rate; }
+    if (s.cd <= 0){ fire(s, best); if (s.type === 'archer' && LV(s,'shots') > 1) fire(s, inRange[1] || best); s.cd = LV(s,'rate'); }
   }
 }
 
@@ -785,19 +906,13 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 function tap(t){
   if (!S.playing || S.over) return;
-  if (!t || !t.land){ toast('Build on land, not the sea'); return; }
+  if (!t || !t.land){ closeSel(); toast('Build on land, not the sea'); return; }
   const tool = S.tool, s = t.struct;
-  if (s && s.type === 'city'){ flashTile(t, true); toast(`${CITY_TYPES[s.ctype].name}: ${Math.ceil(s.hp)} of ${s.maxHp} health, +${CITY_TYPES[s.ctype].income} gold a wave`); return; }
-  if (s && tool !== 'sell'){ flashTile(t,true); if (s.range) showRange(t, s.range); toast(`${STATS[s.type].name}: ${Math.ceil(s.hp)} of ${s.maxHp} health. Use Clear to sell it.`); return; }
-  if (tool === 'sell'){
-    if (s){ const back = Math.floor(STATS[s.type].cost*.5); S.gold += back; removeStruct(t, true); flashTile(t,true); toast(`Sold for ${back} gold`); hud(); }
-    else if (t.moat){ fillMoat(t); flashTile(t,true); toast('Moat filled in'); }
-    else { flashTile(t,false); toast('Nothing to clear here'); }
-    return;
-  }
+  if (s){ flashTile(t, true); openSel(s); if (s.range) showRange(t, s.range); return; }
+  if (t.moat){ flashTile(t, true); openSel({type:'moat', tile:t}); return; }
+  closeSel();
   if (t.kind === 'mountain'){ flashTile(t,false); toast('Too steep to build. Mountains block raiders too.'); return; }
   if (t.spawn){ flashTile(t,false); toast('Raiders land on this beach. Build further inland.'); return; }
-  if (t.moat){ flashTile(t,false); toast(t.wet ? 'Already a flooded moat' : 'Already a ditch. Link it to the sea to flood it.'); return; }
   if (t.rubble){ flashTile(t,false); toast('Ruins. The city will rebuild here after the wave.'); return; }
   if (enemies.some(e => !e.dead && (e.tile===t || e.next===t))){ flashTile(t,false); toast('Raiders are in the way'); return; }
   const c = STATS[tool].cost;
@@ -807,37 +922,94 @@ function tap(t){
   hud();
 }
 
-// ---------- game state, waves ----------
-const S = {gold:160, wave:0, max:12, inWave:false, queue:[], spawnT:0, speed:1, time:0, over:false, playing:false, tool:'wall'};
+// ---------- selected building card: upgrade, repair, sell ----------
+let sel = null;
+const selEl = $('#sel');
+function openSel(s){ sel = s; selEl.hidden = false; $('#waveRow').hidden = true; drawSel(); }
+function closeSel(){ sel = null; selEl.hidden = true; $('#waveRow').hidden = false; }
+function drawSel(){
+  if (!sel) return;
+  const s = sel, up = $('#upBtn'), rep = $('#repBtn'), sell = $('#sellBtn');
+  if (s.type === 'moat'){
+    $('#selName').textContent = s.tile.wet ? 'Flooded moat' : 'Dry ditch';
+    $('#selLvl').textContent = ''; $('#selMeter').hidden = true;
+    $('#selInfo').textContent = s.tile.wet ? 'Raiders wade through at a third of their speed.' : 'Link it to the shore so the sea floods it. Dry ditches only slow raiders a little.';
+    up.hidden = rep.hidden = true; sell.hidden = false; sell.textContent = 'Fill in'; return;
+  }
+  const city = s.type === 'city', st = STATS[s.type];
+  $('#selName').textContent = city ? CITY_TYPES[s.ctype].name : st.name;
+  $('#selLvl').textContent = city ? `+${CITY_TYPES[s.ctype].income} gold a wave` : '★'.repeat(s.level) + '☆'.repeat(st.max - s.level);
+  $('#selMeter').hidden = false; $('#selHp').style.width = clamp(s.hp/s.maxHp,0,1)*100 + '%';
+  let info = `${Math.ceil(Math.max(0,s.hp))} of ${s.maxHp} health`;
+  if (!city && isTower(s)){
+    info += s.type === 'frost' ? `. Slows raiders to ${Math.round(LV(s,'slow')*100)}% speed` : `. ${LV(s,'dmg')} damage${s.type==='archer' && LV(s,'shots')>1 ? ', 2 arrows' : ''}`;
+    if (s.level < st.max){ const n = {...s, level:s.level+1}; info += s.type === 'frost' ? ` (next: ${Math.round(LV(n,'slow')*100)}%)` : ` (next: ${LV(n,'dmg')}${s.type==='archer' && LV(n,'shots')>1 ? ', 2 arrows' : ''})`; }
+  } else if (!city && s.level < st.max) info += ` (next: ${st.hp[s.level]})`;
+  $('#selInfo').textContent = info;
+  up.hidden = city || s.level >= st.max; if (!up.hidden){ const c = upCost(s); up.textContent = `Upgrade · ${c}`; up.disabled = S.gold < c; }
+  const rc = repairCost(s); rep.hidden = false; rep.textContent = rc ? `Repair · ${rc}` : 'Full health'; rep.disabled = !rc || S.gold < rc;
+  sell.hidden = city; if (!city) sell.textContent = `Sell · +${Math.floor(s.spent*.5)}`;
+}
+$('#selClose').addEventListener('click', closeSel);
+$('#upBtn').addEventListener('click', () => { const s = sel; if (!s) return; const c = upCost(s); if (S.gold < c) return; S.gold -= c; upgradeStruct(s); computeField(); hud(); drawSel(); });
+$('#repBtn').addEventListener('click', () => { const s = sel; if (!s) return; const c = repairCost(s); if (!c || S.gold < c) return; S.gold -= c; repair(s); hud(); drawSel(); });
+$('#sellBtn').addEventListener('click', () => {
+  const s = sel; if (!s) return;
+  if (s.type === 'moat'){ fillMoat(s.tile); toast('Moat filled in'); closeSel(); return; }
+  const back = Math.floor(s.spent*.5); S.gold += back; removeStruct(s.tile, true); toast(`Sold for ${back} gold`); closeSel(); hud();
+});
+function damagedAll(){ const list = []; for (const t of landT) if (t.struct && t.struct.hp < t.struct.maxHp) list.push(t.struct); return list; }
+$('#repAll').addEventListener('click', () => {
+  // fix the castle first, then towers, then everything else, while the gold lasts
+  const order = damagedAll().sort((a,b) => (b.ctype==='castle') - (a.ctype==='castle') || isTower(b) - isTower(a));
+  let fixed = 0; for (const s of order){ const c = repairCost(s); if (c && S.gold >= c){ S.gold -= c; repair(s); fixed++; } }
+  toast(fixed ? `Repaired ${fixed} building${fixed>1?'s':''}` : 'Not enough gold to repair'); hud();
+});
+
+// ---------- game state, endless waves ----------
+let best = 0; try { best = +localStorage.getItem('towerz-best') || 0; } catch (e) {}
+const S = {gold:150, wave:0, inWave:false, queue:[], spawnT:0, speed:1, time:0, over:false, playing:false, tool:'wall', kills:0};
+function waveMix(w){
+  const list = [];
+  const add = (type, n) => { for (let i=0;i<n;i++) list.push(type); };
+  add('raider', 4 + w);
+  if (w >= 3) add('brute', Math.floor(w/2.5));
+  if (w >= 4) add('rogue', Math.floor((w-2)/1.4));
+  if (w >= 6) add('mage', Math.floor((w-4)/2.2));
+  for (let i=list.length-1;i>0;i--){ const j = Math.floor(rand()*(i+1)); [list[i],list[j]] = [list[j],list[i]]; }
+  if (w % 5 === 0) for (let i=0;i<Math.floor(w/10)+1;i++) list.push('warlord');
+  return list;
+}
 function startWave(){
   if (S.inWave || S.over || !S.playing) return;
-  S.wave++; S.inWave = true;
-  const w = S.wave, nR = 5 + w*2, nB = w>=3 ? Math.floor((w-1)/2) + Math.max(0,w-7) : 0, hpMul = 1 + (w-1)*.16;
-  const sp = activeSpawns(w), list = [];
-  for (let i=0;i<nR;i++) list.push('raider');
-  for (let i=0;i<nB;i++) list.splice(Math.floor(rand()*(list.length+1)), 0, 'brute');
+  S.wave++; S.inWave = true; closeSel();
+  const w = S.wave, hpMul = 1 + (w-1)*.17 + (w-1)*(w-1)*.012;
+  const sp = activeSpawns(w), list = waveMix(w);
   S.queue = list.map((type,i) => ({type, sp:sp[i%sp.length], hpMul}));
-  S.spawnT = .5; S.gap = Math.max(.45, 1.05 - w*.05);
+  S.spawnT = .5; S.gap = Math.max(.32, 1.05 - w*.04);
   boats.forEach((b,i) => b.target = i < sp.length);
-  banner(`Wave ${w}`, sp.length>1 ? `Raiders landing on ${sp.length} beaches` : 'Raiders landing on the red flag beach');
+  const newKinds = {4:'Rogues climb over walls', 6:'Necromancers blast towers from range', 3:'Brutes go straight for your towers'};
+  banner(w % 5 === 0 ? `Wave ${w}: warlord wave` : `Wave ${w}`, newKinds[w] || (sp.length>1 ? `Raiders landing on ${sp.length} beaches` : 'Raiders landing on the red flag beach'), 2600);
   hud();
 }
 function endWave(){
   S.inWave = false;
-  const income = city.reduce((a,s) => a + CITY_TYPES[s.ctype].income, 0), bonus = 10 + S.wave*3;
+  const income = city.reduce((a,s) => a + CITY_TYPES[s.ctype].income, 0), bonus = 8 + S.wave*2;
   S.gold += income + bonus;
-  if (S.wave >= S.max){ endGame(true); return; }
-  castle.hp = Math.min(castle.maxHp, castle.hp + castle.maxHp*.15);
-  const built = growCity(S.wave % 3 === 0 ? 3 : 2);
+  if (S.wave > best){ best = S.wave; try { localStorage.setItem('towerz-best', best); } catch (e) {} }
+  castle.hp = Math.min(castle.maxHp, castle.hp + castle.maxHp*.08);
+  const built = growCity(S.wave % 3 === 0 ? 2 : 1);
   banner(`Wave ${S.wave} held`, `+${income+bonus} gold. ${built.length ? 'The city builds: ' + built.join(', ') : 'No room left for the city to grow'}.`, 3200);
   boats.forEach((b,i) => b.target = i < activeSpawns(S.wave+1).length);
   hud();
 }
-function endGame(won){
-  if (S.over) return; S.over = true;
-  $('#endTitle').textContent = won ? 'The city held' : 'The castle fell';
-  $('#endText').textContent = won ? `All ${S.max} waves beaten. Your city grew to ${city.length} buildings.` : `Raiders burned the castle on wave ${S.wave}. Try flooding moats around the beaches and putting towers on the hills.`;
-  banner(won ? 'Victory' : 'The castle fell', won ? 'The island is safe' : 'The raiders cheer', 2400);
+function endGame(){
+  if (S.over) return; S.over = true; closeSel();
+  const held = Math.max(0, S.wave-1);
+  if (held > best){ best = held; try { localStorage.setItem('towerz-best', best); } catch (e) {} }
+  $('#endTitle').textContent = 'The castle fell';
+  $('#endText').textContent = `You held ${held} wave${held===1?'':'s'} and defeated ${S.kills} raiders. Your best: ${best} waves. Your city grew to ${city.length} buildings.`;
+  banner('The castle fell', 'The raiders cheer', 2400);
   setTimeout(() => $('#endOv').hidden = false, 2200);
 }
 
@@ -850,7 +1022,7 @@ function bump(sel){ const el = $(sel); el.classList.add('bump'); setTimeout(() =
 let hurtT = 0;
 function hurt(){ if (S.time - hurtT < .6) return; hurtT = S.time; const el = $('#hurt'); el.classList.add('on'); bump('#castleChip'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('on'))); }
 function hud(){
-  $('#gold').textContent = S.gold; $('#wave').textContent = `${S.wave}/${S.max}`; $('#city').textContent = city.length;
+  $('#gold').textContent = S.gold; $('#wave').textContent = `Wave ${S.wave}`; $('#city').textContent = city.length;
   const f = clamp(castle.hp/castle.maxHp, 0, 1);
   $('#castleFill').style.width = (f*100) + '%'; $('#castleNum').textContent = Math.ceil(Math.max(0,castle.hp));
   $('#castleChip').classList.toggle('low', f < .4);
@@ -858,11 +1030,14 @@ function hud(){
   const wb = $('#waveBtn'); wb.disabled = S.inWave; $('#waveTxt').textContent = S.inWave ? `${left} raider${left===1?'':'s'} left` : `Start wave ${S.wave+1}`;
   wb.querySelector('svg').style.display = S.inWave ? 'none' : '';
   for (const b of document.querySelectorAll('.tool')){ const c = STATS[b.dataset.tool]?.cost; b.classList.toggle('poor', !!c && S.gold < c); }
+  const dmg = damagedAll(), rc = dmg.reduce((a,s) => a + repairCost(s), 0), ra = $('#repAll');
+  ra.hidden = !rc; if (rc){ $('#repTxt').textContent = `Repair all · ${rc}`; ra.classList.toggle('poor', S.gold < rc); }
+  if (sel) drawSel();
 }
 $('#tools').addEventListener('click', e => {
   const b = e.target.closest('.tool'); if (!b) return; S.tool = b.dataset.tool;
   for (const x of document.querySelectorAll('.tool')) x.setAttribute('aria-pressed', x===b);
-  const tips = {wall:'Walls: raiders must stop and smash through', moat:'Moats: dig from the shore. They flood once linked to the sea', archer:'Archers: quick shots. Hills give longer range', catapult:'Catapult: slow, big splash damage', sell:'Clear: sell a building for half, or fill a moat'};
+  const tips = {palisade:'Palisade: cheap wooden fence. Good for quick mazes', wall:'Stone wall: tough. Raiders must stop and smash it (rogues climb it)', moat:'Moats: dig from the shore. They flood once linked to the sea', archer:'Archers: quick shots. Hills give longer range', frost:'Frost tower: slows every raider nearby', catapult:'Catapult: slow, big splash damage'};
   toast(tips[S.tool]);
 });
 $('#waveBtn').addEventListener('click', startWave);
@@ -923,13 +1098,14 @@ function frame(){
   if (Q.high) water.material.uniforms.time.value += raw*.5;
   for (const c of clouds){ c.a += c.sp*raw; c.m.position.set(Math.cos(c.a)*c.rad, c.y, Math.sin(c.a)*c.rad); }
   for (const f of mills) f.rotation.z += raw*1.2;
+  boats.forEach((b,i) => flags[i].visible = b.target);
   for (const b of boats){ b.show += ((b.target?1:0) - b.show)*Math.min(1, raw*1.5); b.m.visible = b.show > .02; b.m.position.y = -1.6*(1-b.show) + Math.sin(S.time*1.6+b.ph)*.06; b.m.rotation.z = Math.sin(S.time*1.2+b.ph)*.05; }
   // build-in animations
   for (const o of structRoot.children){
     const t = o.userData.tile, s = t && t.struct && t.struct.obj === o ? t.struct : null;
     if (o.scale.y < 1){ o.scale.y = Math.min(1, o.scale.y + raw*4); const u = o.scale.y; o.scale.x = o.scale.z = 1 + Math.sin(u*Math.PI)*.1; }
     if (!s) continue;
-    if (s.building > 0){ s.building -= raw; if (s.building <= 0){ s.obj.remove(s.scaf); s.obj.children.forEach(c => c.visible = true); s.obj.scale.y = .01; dust(t.x, t.top, t.z, 10, 0xd8cdb5); } }
+    if (s.building > 0){ s.building -= raw; if (s.building <= 0){ s.obj.remove(s.scaf); s.vis.visible = true; s.obj.scale.y = .01; dust(t.x, t.top, t.z, 10, 0xd8cdb5); } }
     if (s.stages){ s.build += raw; const st = Math.floor(s.build/.7); s.stages.forEach((m,i) => m.visible = i === st); if (st >= 3){ s.stages.forEach(m => s.obj.remove(m)); s.stages = null; s.body.visible = true; s.obj.scale.y = .01; dust(t.x, t.top, t.z, 14, 0xd8cdb5); } }
     if (s.hitT > 0){ s.hitT -= raw; o.position.x = t.x + Math.sin(S.time*60)*.03; } else o.position.x = t.x;
   }
@@ -942,7 +1118,7 @@ function frame(){
   if (S.playing && !S.over){
     if (S.inWave){
       S.spawnT -= dt;
-      if (S.queue.length && S.spawnT <= 0){ const q = S.queue.shift(); spawnEnemy(q.type, q.sp, q.hpMul); S.spawnT = S.gap; hud(); }
+      if (S.queue.length && S.spawnT <= 0 && enemies.length < 40){ const q = S.queue.shift(); spawnEnemy(q.type, q.sp, q.hpMul); S.spawnT = S.gap; hud(); }
       if (!S.queue.length && !enemies.length) endWave();
     }
     stepTowers(dt); stepShots(dt);
@@ -950,7 +1126,7 @@ function frame(){
   for (let i=enemies.length-1;i>=0;i--) if (enemies[i]) stepEnemy(enemies[i], dt);
   if (S.inWave){ const left = S.queue.length + enemies.filter(e=>!e.dead).length; const txt = `${left} raider${left===1?'':'s'} left`; if ($('#waveTxt').textContent !== txt) $('#waveTxt').textContent = txt; }
   // structure damage bars
-  for (const t of landT){ const st = t.struct; if (!st || st.hp >= st.maxHp) { if (st && st.bar) st.bar.g.visible = false; continue; } st.bar = st.bar || makeBar(st.ctype==='castle' ? 1.8 : 1.1); setBar(st.bar, st.hp/st.maxHp, t.x, t.top + (st.ctype==='castle' ? 4.6 : st.type==='wall' ? 1.6 : 2.7), t.z); }
+  for (const t of landT){ const st = t.struct; if (!st || st.hp >= st.maxHp) { if (st && st.bar) st.bar.g.visible = false; continue; } st.bar = st.bar || makeBar(st.ctype==='castle' ? 1.8 : 1.1); setBar(st.bar, st.hp/st.maxHp, t.x, t.top + (st.ctype==='castle' ? 4.6 : isWall(st) ? 1.6*st.vis.scale.y : 2.7 + (st.level>1 ? .6 : 0)), t.z); }
   for (let i=parts.length-1;i>=0;i--){ const p = parts[i]; p.life += raw; p.v.y += p.grav*raw*3; p.m.position.addScaledVector(p.v, raw); p.m.material.opacity = 1 - p.life/p.max; if (p.life >= p.max){ scene.remove(p.m); p.m.material.dispose(); parts.splice(i,1); } }
   tapFade = Math.max(0, tapFade - raw*1.6); tapRing.material.opacity = tapFade;
   rangeFade = Math.max(0, rangeFade - raw); rangeRing.material.opacity = Math.min(.8, rangeFade)*.8;
@@ -961,9 +1137,11 @@ function frame(){
 hud();
 boats[0] && (boats[0].target = true);
 requestAnimationFrame(frame);
+if (best) $('#bestLine').textContent = `Your best: ${best} waves held`;
 const pb = $('#playBtn'); pb.disabled = false; pb.textContent = 'Defend the island'; $('#prog').style.display = 'none';
-pb.addEventListener('click', () => { $('#intro').hidden = true; if (!S.playing){ S.playing = true; toast('Build walls and towers, then start the wave. The red flag marks the landing beach.'); } });
-window.__T = {S, enemies, city, towers, tiles, startWave, tap, tmap, K, castle:() => castle};
+pb.addEventListener('click', () => { $('#intro').hidden = true; if (!S.playing){ S.playing = true; toast('Build walls and towers, then start the wave. Tap any building to upgrade or repair it.'); } });
+window.__T = {S, enemies, city, towers, tiles, startWave, tap, tmap, K, castle:() => castle, upgradeStruct, spawnEnemy, spawns};
+setInterval(() => { if (sel) drawSel(); }, 300);
 }
 }
 </script>

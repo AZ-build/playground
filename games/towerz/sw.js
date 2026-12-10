@@ -4,10 +4,11 @@
    Other sites (three.js on jsdelivr, Google Fonts): saved copy first.
    Cache Storage is shared across az-build.github.io, so only ever delete caches starting with "towerz-".
    Bump VERSION to make phones re-download everything. */
-const VERSION = "towerz-v1";
+const VERSION = "towerz-v2";
 const OWN = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
-  "assets/m_axe.js", "assets/m_blade.js", "assets/m_kit.js", "assets/m_minion.js", "assets/m_warrior.js"];
+  "assets/m_axe.js", "assets/m_blade.js", "assets/m_kit.js", "assets/m_minion.js", "assets/m_warrior.js",
+  "assets/m_rogue.js", "assets/m_mage.js", "assets/m_staff.js"];
 const T = "https://cdn.jsdelivr.net/npm/three@0.170.0/";
 const CDN = ["build/three.module.js", "examples/jsm/controls/OrbitControls.js", "examples/jsm/objects/Water.js",
   "examples/jsm/objects/Sky.js", "examples/jsm/postprocessing/EffectComposer.js", "examples/jsm/postprocessing/RenderPass.js",
