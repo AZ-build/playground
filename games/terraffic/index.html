@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1b2d">
 <title>Terraffic</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -427,7 +427,7 @@ function recomputeGraph() {
   for (let t = 0; t < NN; t++) {
     if (grid[t] !== ROAD || pc(connM[t]) < 3) continue;
     const j = junc.get(t);
-    inters.set(t, { t, occ: [], light: j && j.type === 'light' ? j : null, round: !!(j && j.type === 'round'), q: [0, 0], qn: [0, 0], wmax: [0, 0, 0, 0], wacc: [0, 0, 0, 0] });
+    inters.set(t, { t, occ: [], light: j && j.type === 'light' ? j : null, round: !!(j && j.type === 'round'), q: [0, 0], qn: [0, 0], wmax: [0, 0, 0, 0], wacc: [0, 0, 0, 0], wcar: [null, null, null, null], wcn: [null, null, null, null] });
   }
   for (const [t] of junc) if (!inters.has(t)) junc.delete(t);
   for (const c of cars) if (c.grant >= 0) { const it = inters.get(c.grant); if (it) it.occ.push(c); else c.grant = -1; }
@@ -995,7 +995,7 @@ function conflict(a1, a2, b1, b2) {
 const buckets = Array.from({ length: NN * 2 }, () => []);
 const usedB = [];
 function canEnter(c, it, din, dout, rem) {
-  c.blockBox = false;
+  c.blockBox = false; c.blk = null; c.blkWhy = '';
   const L = it.light;
   if (it.round) {
     const sx = (din + 2) % 4;
@@ -1007,7 +1007,7 @@ function canEnter(c, it, din, dout, rem) {
       if (o.tile === it.t && o.s < 1.2) a = ANG((o.gin + 2) % 4) - 0.55;
       let ex = ANG(o.gout) + 0.55; while (ex > a) ex -= TAU; if (o.tile === it.t && o.s > o.len - 1.2) continue;   // leaving
       let m = ANG(sx) - 0.55; while (m > a + 0.05) m -= TAU; while (m < a - TAU + 0.05) m += TAU;
-      if (m >= ex - 0.3 && a - m < 1.9) return false;
+      if (m >= ex - 0.3 && a - m < 1.9) { c.blk = o; c.blkWhy = 'occ'; return false; }
     }
   } else {
     if (!L && c.wait < 0.5) return false;              // stop sign: come to a halt first
@@ -1017,29 +1017,30 @@ function canEnter(c, it, din, dout, rem) {
       if (L.phase === 0 && ax !== 0) return false; if (L.phase === 3 && ax !== 1) return false;
       if (L.phase === 1 || L.phase === 4) { if (ax !== (L.phase === 1 ? 0 : 1)) return false; if (rem > 2.2 || c.v < 2.5) return false; }
     }
-    for (const o of it.occ) if (o !== c && conflict(din, dout, o.gin, o.gout)) return false;
+    for (const o of it.occ) if (o !== c && conflict(din, dout, o.gin, o.gout)) { c.blk = o; c.blkWhy = 'occ'; return false; }
   }
   const ex = nbNode(it.t, dout);
   if (ex >= 0 && validNode(ex)) {
     let n = 0;
     for (const o of buckets[ex]) if (o.din === dout && o.stage === 1 && o.s < 3.8 && o.v < 1.2) n++;
     for (const o of it.occ) if (o.gout === dout && o.v < 0.5) n++;
-    if (n >= (multiLane(ek[it.t * 4 + dout]) ? 2 : 1)) { c.blockBox = true; return false; }
+    if (n >= (multiLane(ek[it.t * 4 + dout]) ? 2 : 1)) { c.blockBox = true; let w = null; for (const o of buckets[ex]) if (o.din === dout) w = o; c.blk = w; c.blkWhy = 'box'; return false; }
   }
-  if (!it.round) for (let d = 0; d < 4; d++) if (d !== din && it.wmax[d] > c.wait + 1.2 && (!L || d % 2 === din % 2)) return false;
+  if (!it.round && !(c.noFair > simTime)) for (let d = 0; d < 4; d++) if (d !== din && it.wmax[d] > c.wait + 1.2 && (!L || d % 2 === din % 2)) { c.blk = it.wcar[d]; c.blkWhy = 'fair'; return false; }
   return true;
 }
 let simTime = 0;
 function simCars(dt) {
   for (const t of usedB) buckets[t].length = 0; usedB.length = 0;
   for (const c of cars) { const b = buckets[c.tile]; if (!b.length) usedB.push(c.tile); b.push(c); }
-  for (const it of inters.values()) { for (let d = 0; d < 4; d++) { it.wmax[d] = it.wacc[d]; it.wacc[d] = 0; } it.q[0] = it.qn[0]; it.q[1] = it.qn[1]; it.qn[0] = it.qn[1] = 0; }
+  for (const it of inters.values()) { for (let d = 0; d < 4; d++) { it.wmax[d] = it.wacc[d]; it.wacc[d] = 0; it.wcar[d] = it.wcn[d]; it.wcn[d] = null; } it.q[0] = it.qn[0]; it.q[1] = it.qn[1]; it.qn[0] = it.qn[1] = 0; }
+  // pass 1: who is each car waiting behind? (car ahead, or a car holding the junction it wants)
   for (const c of cars) {
     if (c.dead) continue;
-    let target = c.vcap;
     const ni = nextInfo(c);
     const nt = ni ? ni[0] : -1, nnt = c.stage === 1 && c.pi < c.path.length - 2 ? c.path[c.pi + 2] : (c.stage === 0 && c.path.length > 1 ? c.path[1] : -1);
-    let gap = 99;
+    let gap = 99, lead = null;
+    const ghost = c.ghost > simTime;
     for (const tt of [c.tile, nt, nnt]) {
       if (tt < 0) continue;
       for (const o of buckets[tt]) {
@@ -1049,11 +1050,34 @@ function simCars(dt) {
         const lat = Math.abs(vx * c.hz - vz * c.hx); if (lat > 0.95) continue;
         const hd = o.hx * c.hx + o.hz * c.hz;
         if (hd < -0.35) continue;
+        if (ghost && hd < 0.8) continue;                 // squeezing past a car it was locked with
         if (c.stuck > 5 && c.grant >= 0 && o.grant === c.grant && c.tile === c.grant) continue;   // unjam inside a junction
-        if (c.stuck > 18 && hd < 0.7) continue;
-        if (al < gap) gap = al;
+        if (c.stuck > 10 && hd < 0.7) continue;
+        if (al < gap) { gap = al; lead = o; }
       }
     }
+    c.gap = gap; c.lead = gap < CAR_GAP + 1.5 ? lead : (c.v < 0.3 && c.blk && !c.blk.dead ? c.blk : null);
+    if (c.grant >= 0 && c.tile !== c.grant && c.v < 0.3 && gap < CAR_GAP + 1.5 && c.stuck > 1) releaseGrant(c);   // got a turn too early: hand it back
+  }
+  // pass 2: break standoffs. If cars are waiting on each other in a loop, one of them goes.
+  for (const c of cars) {
+    if (c.dead || !c.lead || c.v > 0.3) continue;
+    let o = c.lead, n = 0;
+    while (o && o !== c && n < 8) { o = o.lead; n++; }
+    if (o !== c) continue;
+    let best = c, bs = -1, soft = null; o = c;
+    do { if (o.blkWhy === 'fair' && o.lead === o.blk) soft = o; const sc = (o.grant >= 0 && o.tile === o.grant ? 1000 : 0) + o.stuck; if (sc > bs) { bs = sc; best = o; } o = o.lead; } while (o !== c);
+    if (soft) soft.noFair = simTime + 3;                // a car politely waiting its turn just goes
+    else { best.ghost = simTime + 2.5; best.gap = 99; }
+    o = c; do { const nx = o.lead; o.lead = null; o = nx; } while (o && o !== c);
+  }
+  for (const c of cars) {
+    if (c.dead) continue;
+    let target = c.vcap;
+    const ni = nextInfo(c);
+    const nt = ni ? ni[0] : -1;
+    let gap = c.gap;
+    if (c.ghost > simTime && gap < 99) { gap = 99; for (const tt of [c.tile, nt]) { if (tt < 0) continue; for (const o of buckets[tt]) { if (o === c || o.dead) continue; const vx = o.x - c.x, vz = o.z - c.z, al = vx * c.hx + vz * c.hz; if (al <= 0.1 || al > 12 || Math.abs(vx * c.hz - vz * c.hx) > 0.95 || o.hx * c.hx + o.hz * c.hz < 0.8) continue; if (al < gap) gap = al; } } }
     c.why = ''; if (gap < 99) { target = Math.min(target, Math.max(0, (gap - CAR_GAP) * 1.5)); if (gap < CAR_GAP + 0.5) c.why = 'lead'; }
     if (ni && c.stage === 1) {
       const it2 = inters.get(nt);
@@ -1070,7 +1094,7 @@ function simCars(dt) {
           else {
             const stop = Math.max(0, rem - 0.5);
             target = Math.min(target, Math.sqrt(2 * 6 * stop));
-            if (stop < 6 && c.v < 1.2) { c.wait += dt; if (!c.blockBox) it.wacc[ni[1]] = Math.max(it.wacc[ni[1]], c.wait); it.qn[ni[1] % 2]++; }
+            if (stop < 6 && c.v < 1.2) { c.wait += dt; if (!c.blockBox && c.wait > it.wacc[ni[1]]) { it.wacc[ni[1]] = c.wait; it.wcn[ni[1]] = c; } it.qn[ni[1] % 2]++; }
           }
         }
       }
@@ -1078,7 +1102,7 @@ function simCars(dt) {
     if (c.v < target) c.v = Math.min(target, c.v + 3.6 * dt); else c.v = Math.max(target, c.v - 11 * dt);
     c.s += c.v * dt;
     if (c.v < 0.25) c.stuck += dt;
-    if (c.stuck > 60) { finishCar(c, false); continue; }
+    if (c.stuck > 40) { finishCar(c, false); continue; }
     let guard = 0;
     while (c.s >= c.len && !c.dead && guard++ < 4) advance(c);
     if (c.dead) continue;
@@ -1363,7 +1387,8 @@ function endPaint(commit) {
   paint = null; ghost.count = 0; setHint();
 }
 canvas.addEventListener('pointerdown', e => {
-  canvas.setPointerCapture(e.pointerId);
+  if (e.isPrimary && ptrs.size) { ptrs.clear(); gesture = null; if (paint) endPaint(false); }
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), b: e.button });
   cam.vx = cam.vz = 0;
   if (ptrs.size === 1) {
@@ -1411,6 +1436,11 @@ function endPtr(e) {
   }
 }
 canvas.addEventListener('pointerup', endPtr);
+function resetPointers() { if (paint) endPaint(false); ptrs.clear(); gesture = null; cam.vx = cam.vz = 0; }
+addEventListener('blur', resetPointers);
+addEventListener('pagehide', resetPointers);
+document.addEventListener('visibilitychange', () => { resetPointers(); last = performance.now(); });
+canvas.addEventListener('lostpointercapture', e => { if (ptrs.has(e.pointerId)) endPtr(e); });
 canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); updateCamera(); }, { passive: false });
@@ -1685,7 +1715,8 @@ addEventListener('pagehide', () => save());
 let last = performance.now(), hudT = 0, flowT = 0, saveT = 0, fpsAcc = 0, fpsN = 0, fpsChecks = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (document.hidden) { last = now; return; }
+  let dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   fpsAcc += dt; fpsN++;
   if (fpsAcc > 3) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; if (fps < 40 && fpsChecks < 3 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.35); renderer.setPixelRatio(pixelRatio); resize(); fpsChecks++; } }
   // inertia
