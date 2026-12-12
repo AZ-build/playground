@@ -1,7 +1,7 @@
 /* Terraffic's own service worker: lets the installed app open offline.
    Bump VERSION to make phones re-download everything.
    Only deletes caches that start with "terraffic-" (Cache Storage is shared across az-build.github.io). */
-const VERSION = "terraffic-v2";
+const VERSION = "terraffic-v3";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png",
   "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"];
 self.addEventListener("install", e => {
